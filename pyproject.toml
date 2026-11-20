@@ -5,7 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "radar-ia"
 version = "0.1.0"
-description = "Pipeline diario de papers de IA (arXiv) y modelos en tendencia (Hugging Face) → SQLite → tablero estático"
+description = "Daily pipeline that tracks AI research topics (arXiv) and trending models (Hugging Face): SQLite + SQL + static dashboard"
+license = { text = "MIT" }
 requires-python = ">=3.10"
 dependencies = []  # solo librería estándar: corre con poca memoria y sin instalar nada
 
