@@ -21,16 +21,29 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="loading">
   <main>
     <header class="opening">
       <p class="lang"><a href="en/" hreflang="en" lang="en">English</a></p>
       <h1 id="headline">¿De qué se habla en la investigación en IA?</h1>
       <p class="dek" id="dek">Qué temas investiga hoy la inteligencia artificial, semana a semana.</p>
+      <div class="stats" id="stats"></div>
       <ul class="findings" id="findings"></ul>
     </header>
 
-    <section class="topics" aria-labelledby="topics-title">
+    <section class="quiz reveal" aria-labelledby="quiz-title">
+      <h2 id="quiz-title">Un juego rápido</h2>
+      <p class="lead" id="quiz-question"></p>
+      <div class="chips" id="quiz-options" role="group" aria-labelledby="quiz-question"></div>
+      <button type="button" class="link" id="quiz-skip">No sé, mostrame la respuesta</button>
+      <p class="verdict" id="quiz-verdict" aria-live="polite"></p>
+      <figure class="chart" id="quiz-result" hidden>
+        <div id="growth-chart"></div>
+        <figcaption id="growth-note"></figcaption>
+      </figure>
+    </section>
+
+    <section class="topics reveal" aria-labelledby="topics-title">
       <h2 id="topics-title">Tema por tema</h2>
       <p class="lead">Cada línea es un tema: muestra cuántos de cada 100 estudios de la semana hablan de él en su título. Elegí un tema en la lista o tocá una línea.</p>
       <div class="topics-grid">
@@ -42,7 +55,20 @@
       </div>
     </section>
 
-    <section class="papers" aria-labelledby="papers-title">
+    <section class="words reveal" aria-labelledby="words-title">
+      <h2 id="words-title">Buscá una palabra</h2>
+      <p class="lead">Escribí una palabra en inglés y mirá en cuántos títulos aparece, semana a semana. Para comparar, separá hasta tres con comas.</p>
+      <div class="filters">
+        <input type="search" id="words-input" placeholder="por ejemplo: agent, llm" aria-label="Palabras para buscar" autocomplete="off">
+      </div>
+      <div class="chips suggest" id="words-suggest"></div>
+      <figure class="chart">
+        <div id="words-chart"></div>
+        <figcaption id="words-note" aria-live="polite"></figcaption>
+      </figure>
+    </section>
+
+    <section class="papers reveal" aria-labelledby="papers-title">
       <h2 id="papers-title">Los estudios de esta semana</h2>
       <p class="lead" id="papers-lead"></p>
       <div class="filters">
@@ -53,9 +79,13 @@
       <button type="button" class="more" id="more" hidden>Ver más estudios</button>
     </section>
 
-    <section class="models" aria-labelledby="models-title">
+    <section class="models reveal" aria-labelledby="models-title">
       <h2 id="models-title">Los modelos de IA más populares de hoy</h2>
       <p class="lead" id="models-lead"></p>
+      <figure class="chart tasks">
+        <div id="tasks-chart"></div>
+        <figcaption>Para qué sirven los 100 modelos. Tocá una barra para ver solo esos.</figcaption>
+      </figure>
       <label class="select">Para qué sirve
         <select id="task"><option value="">Todas</option></select>
       </label>
@@ -68,7 +98,7 @@
       <button type="button" class="more" id="more-models" hidden>Ver más modelos</button>
     </section>
 
-    <section class="how" aria-labelledby="how-title">
+    <section class="how reveal" aria-labelledby="how-title">
       <h2 id="how-title">Cómo está hecho</h2>
       <p class="lead">Detrás de la página hay un pipeline de datos: un programa en Python y SQL que corre solo todos los días en GitHub Actions. No usa librerías externas y ocupa unos 26 MB de memoria.</p>
       <ol class="flow" id="flow"></ol>

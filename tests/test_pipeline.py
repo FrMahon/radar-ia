@@ -92,6 +92,25 @@ def test_export_writes_dashboard_json(con, tmp_path):
     assert {"week", "topic", "share"} <= set(radar["weekly"][0])
     papers = json.loads((out / "papers.json").read_text(encoding="utf-8"))
     assert len(papers) == 4 and ["agentes"] in [p["topics"] for p in papers]
+    words = json.loads((out / "words.json").read_text(encoding="utf-8"))
+    assert words["weeks"] == sorted({w["week"] for w in radar["weekly"]})
+    assert all(len(c) == len(words["weeks"]) for c in words["words"].values())
+
+
+def test_word_trends_counts_each_paper_once_and_merges_plurals():
+    import sqlite3
+    from radar.export import stem, word_trends
+    con = sqlite3.connect(":memory:")
+    con.executescript("""
+        CREATE TABLE mart_weekly_topics (week TEXT);
+        INSERT INTO mart_weekly_topics VALUES ('2026-11-02'), ('2026-11-09');
+        CREATE TABLE stg_papers (week TEXT, title TEXT);
+        INSERT INTO stg_papers VALUES ('2026-11-02', 'Agents and agent tools'), ('2026-11-09', 'LLM agents'),
+                                      ('2026-10-26', 'Agents outside the window');""")
+    words = word_trends(con, min_papers=1)
+    assert words["words"]["agent"] == [1, 1]
+    assert words["words"]["llm"] == [0, 1]
+    assert (stem("class"), stem("gas"), stem("LLMs".lower())) == ("class", "gas", "llm")
 
 
 def test_build_blocks_publication_when_a_check_fails(raw, tmp_path):

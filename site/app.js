@@ -1,9 +1,15 @@
 // Radar de IA: lee los JSON que exporta el pipeline y arma la página (index.html en español, en/index.html en inglés).
 const ACCENT = "#b31b1b";
 const GREY = "#c3c8d1";
+const BAR = "#7b8394";
+// Colores validados con el script de dataviz (contraste y daltonismo) sobre el fondo #f9fafb.
+const WORD_COLORS = ["#b31b1b", "#2457c5", "#1f8a70"];
+const UP = "#2457c5", DOWN = "#c4621a";  // sube azul, baja naranja
+const STYLE = { fontFamily: "inherit", fontSize: "13px", color: "#5d6370" };
 const PAGE = 15;
 const EN = document.documentElement.lang === "en";
 const LOCALE = EN ? "en-US" : "es-AR";
+const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tr = (es, en) => (EN ? en : es);
 
 const TASKS = {
@@ -59,9 +65,11 @@ const CHECKS_EN = {
   warn_freshness: "Data is less than 5 days old",
   weekly_volume: "No week has less than 40% of the average volume (that would be a gap in the extraction)",
 };
+const WORD_IDEAS = ["agent, llm", "diffusion, transformer", "reasoning", "robot", "safety", "benchmark"];
 
 const nf = new Intl.NumberFormat(LOCALE);
 const pct = (x, digits = 1) => `${(x * 100).toLocaleString(LOCALE, { maximumFractionDigits: digits, minimumFractionDigits: digits })}${tr(" %", "%")}`;
+const signed = (v) => (Math.abs(v) < 0.05 ? "0" : `${v > 0 ? "+" : ""}${v.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`);
 const asDate = (s) => new Date(`${s}T00:00:00Z`);
 const longDate = (s) => asDate(s).toLocaleDateString(LOCALE, { day: "numeric", month: "long", timeZone: "UTC" });
 const shortDate = (s) => asDate(s).toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" });
@@ -69,9 +77,13 @@ const monthName = (s) => asDate(s).toLocaleDateString(LOCALE, { month: "long", t
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const lower = (s) => s[0].toLowerCase() + s.slice(1);  // solo la primera letra: "Búsqueda y RAG" → "búsqueda y RAG"
 const taskName = (t) => (EN ? TASKS_EN[t] ?? capital(t.replaceAll("-", " ")) : TASKS[t] ?? t.replaceAll("-", " "));
+const stem = (w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);  // misma regla que export.py
 const $ = (id) => document.getElementById(id);
 const per100 = (x) => (x < 0.005 ? tr("menos de 1", "fewer than 1") : String(Math.round(x * 100)));
 const trend = (c) => (c >= 0.005 ? tr("Sube", "Up") : c <= -0.005 ? tr("Baja", "Down") : tr("Estable", "Flat"));
+// Con un decimal: redondeado, "de 3 a 3" parecería que no cambió nada.
+const of100 = (x) => (x * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
+const fromTo = (t) => tr(`de ${of100(t.share_start)} a ${of100(t.share_end)} de cada 100 estudios`, `from ${of100(t.share_start)} to ${of100(t.share_end)} of every 100 papers`);
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -83,15 +95,59 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-const state = { topic: null, query: "", all: false, shown: PAGE, task: "", models: PAGE };
-let radar, papers, topics;
+// --- Movimiento: secciones que aparecen al llegar, números que cuentan, líneas que se dibujan ---
+
+document.documentElement.classList.add("js");
+let animate = !CALM;  // en false al redibujar por cambio de tamaño, para no repetir animaciones
+
+function watchReveal() {
+  const sections = document.querySelectorAll(".reveal");
+  if (CALM || !("IntersectionObserver" in window)) { sections.forEach((s) => s.classList.add("shown")); return; }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("shown"); io.unobserve(e.target); }
+  }, { rootMargin: "0px 0px -10% 0px" });
+  sections.forEach((s) => io.observe(s));
+}
+
+function countUp(node, to, format = (n) => nf.format(n)) {
+  if (CALM) { node.textContent = format(to); return; }
+  const start = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - start) / 1100);
+    node.textContent = format(Math.round(to * (1 - (1 - k) ** 3)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// Barras que crecen desde el cero (las negativas hacia la izquierda).
+function growBars(plot, data, value) {
+  if (!animate) return;
+  plot.classList.add("grow");
+  plot.querySelectorAll('g[aria-label="bar"] rect').forEach((r, i) => { r.style.transformOrigin = value(data[i]) < 0 ? "right" : "left"; });
+}
+
+// Línea que se dibuja de izquierda a derecha.
+function drawLine(path) {
+  if (!animate || !path) return;
+  path.setAttribute("pathLength", "1");
+  path.classList.add("draw");
+}
+
+// --- Datos y arranque ---
+
+const state = { topic: null, query: "", all: false, shown: PAGE, task: "", models: PAGE, quiz: null };
+let radar, papers, words, topics, weekTotals, taskCounts;
+const wordColor = new Map();
 
 async function main() {
+  watchReveal();
   try {
-    [radar, papers] = await Promise.all(
-      ["data/radar.json", "data/papers.json"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); }))
+    [radar, papers, words] = await Promise.all(
+      ["data/radar.json", "data/papers.json", "data/words.json"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); }))
     );
   } catch {
+    document.body.classList.remove("loading");
     $("dek").textContent = tr("No se pudieron cargar los datos. Recargá la página en unos minutos.", "Couldn't load the data. Reload the page in a few minutes.");
     return;
   }
@@ -100,32 +156,72 @@ async function main() {
     for (const c of radar.pipeline.checks) c.description = CHECKS_EN[c.name] ?? c.description;
   }
   topics = new Map(radar.topics.map((t) => [t.id, t]));
+  weekTotals = new Map(radar.weekly.map((d) => [d.week, d.total]));
   const top = radar.topics[0];  // ya viene ordenado del tema más frecuente al menos frecuente
   state.topic = top.id;
 
   renderOpening(top);
+  renderStats();
   renderFindings();
+  renderQuiz();
   renderTopicList();
   renderTopic();
+  renderWordIdeas();
+  $("words-input").value = WORD_IDEAS[0];
+  renderWords();
   renderModels();
   renderHow();
+  document.body.classList.remove("loading");
 
   $("search").addEventListener("input", (e) => { state.query = e.target.value.trim().toLowerCase(); state.shown = PAGE; renderPapers(); });
   $("all-topics").addEventListener("change", (e) => { state.all = e.target.checked; state.shown = PAGE; renderPapers(); });
   $("more").addEventListener("click", () => { state.shown += PAGE; renderPapers(); });
-  $("task").addEventListener("change", (e) => { state.task = e.target.value; state.models = PAGE; renderModelRows(); });
+  $("task").addEventListener("change", (e) => { setTask(e.target.value); });
   $("more-models").addEventListener("click", () => { state.models += PAGE; renderModelRows(); });
-  let resize;
-  addEventListener("resize", () => { clearTimeout(resize); resize = setTimeout(renderChart, 150); });
+  let typing;
+  $("words-input").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(renderWords, 200); });
+  // En el celular, esconder la barra del navegador también dispara "resize": solo se redibuja si cambia el ancho.
+  let resize, lastWidth = innerWidth;
+  addEventListener("resize", () => {
+    clearTimeout(resize);
+    resize = setTimeout(() => {
+      if (innerWidth === lastWidth) return;
+      lastWidth = innerWidth;
+      animate = false;
+      renderChart();
+      renderWords();
+      if (state.quiz) renderGrowth();
+      if (taskCounts) renderTasks();
+      animate = !CALM;
+    }, 150);
+  });
 }
 
+// --- Apertura ---
+
 function renderOpening(top) {
-  $("headline").textContent = tr(
-    `De cada 100 estudios nuevos sobre inteligencia artificial, ${per100(top.share_end)} tratan sobre ${lower(top.name)}`,
-    `Out of every 100 new AI research papers, ${per100(top.share_end)} are about ${lower(top.name)}`);
+  const n = el("span", { class: "big" }, "0");
+  $("headline").replaceChildren(...(EN
+    ? ["Out of every 100 new AI research papers, ", n, ` are about ${lower(top.name)}`]
+    : ["De cada 100 estudios nuevos sobre inteligencia artificial, ", n, ` tratan sobre ${lower(top.name)}`]));
+  if (top.share_end < 0.005) n.textContent = per100(top.share_end);
+  else countUp(n, Math.round(top.share_end * 100), String);
   $("dek").textContent = tr(
-    `Es el tema más frecuente entre los ${nf.format(radar.papers_total)} estudios publicados desde el ${longDate(radar.coverage.first_day)} en arXiv, el sitio donde investigadores de todo el mundo comparten su trabajo. Abajo podés ver los demás temas, los estudios de esta semana y los modelos de IA más populares del momento. Se actualiza solo todos los días.`,
-    `It's the most common topic among the ${nf.format(radar.papers_total)} papers posted on arXiv since ${longDate(radar.coverage.first_day)}. arXiv is where researchers around the world share their work. Below are the other topics, this week's papers and the most popular AI models right now. It updates itself every day.`);
+    "Es el tema más común en arXiv, el sitio donde investigadores de todo el mundo publican sus estudios. Más abajo podés jugar, buscar palabras y ver los modelos de IA más populares. Se actualiza solo todos los días.",
+    "It's the most common topic on arXiv, where researchers around the world post their papers. Below you can play a quick game, search words and see the most popular AI models. It updates itself every day.");
+}
+
+function renderStats() {
+  const items = [
+    [radar.papers_total, tr("estudios leídos", "papers read")],
+    [radar.coverage.days, tr("días de datos", "days of data")],
+    [radar.hf.length, tr("modelos seguidos hoy", "models tracked today")],
+  ].filter(([n]) => n > 0);
+  $("stats").replaceChildren(...items.map(([n, label]) => {
+    const num = el("span", { class: "num" }, "0");
+    countUp(num, n);
+    return el("p", {}, num, el("span", { class: "label" }, label));
+  }));
 }
 
 // Lo importante en frases cortas, para quien no va a mirar el gráfico.
@@ -141,8 +237,78 @@ function renderFindings() {
     const name = model.model_id.split("/").pop(), task = lower(taskName(model.task));
     items.push(tr(`El modelo más popular hoy en Hugging Face es ${name}, que sirve para ${task}.`, `The most popular model on Hugging Face today is ${name}, used for ${task}.`));
   }
-  $("findings").replaceChildren(...items.map((t) => el("li", {}, t)));
+  $("findings").replaceChildren(...items.map((t, i) => el("li", { style: `--i: ${i}` }, t)));
 }
+
+// --- Juego: ¿qué tema creció más? ---
+
+function renderQuiz() {
+  const ranked = radar.topics.filter((t) => t.change != null).sort((a, b) => b.change - a.change);
+  if (!ranked.length) { $("quiz-title").parentElement.hidden = true; return; }
+  $("quiz-question").textContent = tr(
+    `¿Qué tema creés que creció más desde ${monthName(radar.weekly[0].week)}? Elegí uno.`,
+    `Which topic do you think grew the most since ${monthName(radar.weekly[0].week)}? Pick one.`);
+  const options = [...ranked].sort((a, b) => a.name.localeCompare(b.name, LOCALE));
+  $("quiz-options").replaceChildren(...options.map((t) => {
+    const b = el("button", { type: "button", class: "chip", "aria-pressed": "false", "data-topic": t.id }, t.name);
+    b.addEventListener("click", () => answerQuiz(ranked, t));
+    return b;
+  }));
+  $("quiz-skip").addEventListener("click", () => answerQuiz(ranked, null));
+}
+
+function answerQuiz(ranked, pick) {
+  const best = ranked[0];
+  for (const b of $("quiz-options").children) b.setAttribute("aria-pressed", String(b.dataset.topic === pick?.id));
+  $("quiz-verdict").textContent = !pick
+    ? tr(`El que más creció es ${best.name}: pasó ${fromTo(best)}.`, `The one that grew the most is ${best.name}: it went ${fromTo(best)}.`)
+    : pick === best
+      ? tr(`¡Acertaste! ${best.name} es el que más creció: pasó ${fromTo(best)}.`, `You got it! ${best.name} grew the most: it went ${fromTo(best)}.`)
+      : tr(`Casi. El que más creció es ${best.name} (${fromTo(best)}). ${pick.name} pasó ${fromTo(pick)}.`,
+           `Not quite. ${best.name} grew the most (${fromTo(best)}). ${pick.name} went ${fromTo(pick)}.`);
+  $("quiz-verdict").classList.toggle("right", pick === best);
+  $("quiz-result").hidden = false;
+  state.quiz = { ranked, pick };
+  renderGrowth();
+}
+
+function renderGrowth() {
+  const { ranked, pick } = state.quiz;
+  const box = $("growth-chart");
+  const width = box.clientWidth || 640;
+  const data = ranked.map((t) => ({ ...t, points: t.change * 100, label: t === pick ? `${t.name} ← ${tr("vos", "you")}` : t.name }));
+  const longest = Math.max(...data.map((d) => d.label.length));
+  const plot = Plot.plot({
+    width,
+    height: data.length * 34 + 50,
+    marginLeft: Math.min(width * 0.45, 12 + longest * 7.5),
+    marginRight: 44,
+    style: STYLE,
+    color: { type: "identity" },
+    x: { label: null, grid: true, tickFormat: signed, ticks: width < 500 ? 3 : 6, insetLeft: 30 },
+    y: { label: null, domain: data.map((d) => d.label), tickSize: 0 },
+    marks: [
+      Plot.barX(data, { x: "points", y: "label", fill: (d) => (d.points >= 0 ? UP : DOWN), insetTop: 5, insetBottom: 5 }),
+      Plot.ruleX([0], { stroke: "#5d6370" }),
+      Plot.text(data.filter((d) => d.points >= 0), { x: "points", y: "label", text: (d) => signed(d.points), textAnchor: "start", dx: 6, fill: "#171a21" }),
+      Plot.text(data.filter((d) => d.points < 0), { x: "points", y: "label", text: (d) => signed(d.points), textAnchor: "end", dx: -6, fill: "#171a21" }),
+      Plot.tip(data, Plot.pointerY({ x: "points", y: "label", title: (d) => `${d.name}\n${capital(fromTo(d))}\n${tr("Tocá para verlo en detalle", "Click to see it in detail")}` })),
+    ],
+  });
+  plot.setAttribute("aria-label", tr("Cuánto subió o bajó cada tema.", "How much each topic rose or fell."));
+  plot.addEventListener("click", () => {
+    if (!plot.value) return;
+    selectTopic(plot.value.id);
+    $("topics-title").scrollIntoView();
+  });
+  growBars(plot, data, (d) => d.points);
+  box.replaceChildren(plot);
+  $("growth-note").textContent = tr(
+    "Azul: el tema sube. Naranja: baja. El número dice cuántos estudios de cada 100 ganó o perdió. Tocá una barra para ver ese tema en detalle.",
+    "Blue: the topic is rising. Orange: falling. The number is how many papers out of every 100 it gained or lost. Click a bar to see that topic in detail.");
+}
+
+// --- Temas ---
 
 function renderTopicList() {
   const list = $("topic-list");
@@ -203,7 +369,7 @@ function renderChart() {
     height: Math.max(260, Math.min(400, width * 0.55)),
     marginLeft: 44,
     marginRight: 12,
-    style: { fontFamily: "inherit", fontSize: "13px", color: "#5d6370" },
+    style: STYLE,
     x: { type: "utc", label: null, tickFormat: (d) => d.toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" }), ticks: width < 500 ? 4 : 8 },
     y: { label: tr("% de los estudios de cada semana", "% of each week's papers"), grid: true, tickFormat: (d) => `${Math.round(d * 100)}${tr(" %", "%")}`, domain: [0, Math.max(...data.map((d) => d.share)) * 1.08] },
     marks: [
@@ -223,8 +389,77 @@ function renderChart() {
     `Cuántos de cada 100 estudios por semana tratan cada tema. Resaltado: ${topics.get(state.topic).name}.`,
     `How many of every 100 papers each week are about each topic. Highlighted: ${topics.get(state.topic).name}.`));
   plot.addEventListener("click", () => { if (plot.value) selectTopic(plot.value.topic); });
+  drawLine(plot.querySelectorAll('g[aria-label="line"] path')[radar.topics.length - 1]);
   box.replaceChildren(plot);
 }
+
+// --- Buscar palabras ---
+
+function renderWordIdeas() {
+  const ideas = WORD_IDEAS.filter((idea) => idea.split(", ").every((w) => words.words[stem(w)]));
+  $("words-suggest").replaceChildren(el("span", { class: "hint" }, tr("Probá:", "Try:")), ...ideas.map((idea) => {
+    const b = el("button", { type: "button", class: "chip" }, idea);
+    b.addEventListener("click", () => { $("words-input").value = idea; renderWords(); });
+    return b;
+  }));
+}
+
+function renderWords() {
+  const asked = [...new Set($("words-input").value.toLowerCase().split(",").map((w) => w.trim()).filter(Boolean))].slice(0, 3);
+  const found = asked.filter((w) => words.words[stem(w)]);
+  const missing = asked.filter((w) => !words.words[stem(w)]);
+  // Cada palabra conserva su color mientras siga en la búsqueda.
+  for (const w of [...wordColor.keys()]) if (!found.includes(w)) wordColor.delete(w);
+  for (const w of found) if (!wordColor.has(w)) wordColor.set(w, WORD_COLORS.find((c) => ![...wordColor.values()].includes(c)));
+
+  const note = $("words-note");
+  const box = $("words-chart");
+  const lines = found.map((w) => {
+    const counts = words.words[stem(w)];
+    return el("span", { class: "legend" }, el("i", { style: `background: ${wordColor.get(w)}` }),
+      tr(`“${w}” aparece en ${nf.format(d3.sum(counts))} títulos en estas ${words.weeks.length} semanas.`,
+         `“${w}” shows up in ${nf.format(d3.sum(counts))} titles over these ${words.weeks.length} weeks.`));
+  });
+  const misses = missing.map((w) => el("span", { class: "legend" },
+    tr(`“${w}” casi no aparece en los títulos (menos de 15 veces). Probá con otra palabra en inglés.`,
+       `“${w}” barely shows up in titles (fewer than 15 times). Try another word.`)));
+  note.replaceChildren(...lines, ...misses);
+  if (!asked.length) note.replaceChildren(tr("Escribí una palabra para empezar.", "Type a word to start."));
+  if (!found.length) { box.replaceChildren(el("p", { class: "empty-chart" }, tr("Acá vas a ver el gráfico.", "The chart will show up here."))); return; }
+
+  const data = found.flatMap((w) => words.words[stem(w)].map((n, i) => {
+    const week = words.weeks[i], total = weekTotals.get(week);
+    return { word: w, n, total, week, date: asDate(week), share: n / total, color: wordColor.get(w) };
+  }));
+  const last = data.filter((d) => d.week === words.weeks.at(-1));
+  const width = box.clientWidth || 640;
+  const plot = Plot.plot({
+    width,
+    height: Math.max(240, Math.min(360, width * 0.5)),
+    marginLeft: 44,
+    marginRight: 12 + Math.max(...found.map((w) => w.length)) * 8,
+    style: STYLE,
+    color: { type: "identity" },
+    x: { type: "utc", label: null, tickFormat: (d) => d.toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" }), ticks: width < 500 ? 4 : 8 },
+    y: { label: tr("% de los estudios de cada semana", "% of each week's papers"), grid: true, zero: true, tickFormat: (d) => `${(d * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 })}${tr(" %", "%")}` },
+    marks: [
+      Plot.lineY(data, { x: "date", y: "share", z: "word", stroke: "color", strokeWidth: 2.4, curve: "monotone-x" }),
+      Plot.dot(last, { x: "date", y: "share", fill: "color", r: 4 }),
+      Plot.text(last, { x: "date", y: "share", text: "word", textAnchor: "start", dx: 8, fill: "#171a21", fontWeight: 600 }),
+      Plot.tip(data, Plot.pointer({
+        x: "date", y: "share", z: "word",
+        title: (d) => tr(
+          `“${d.word}”, semana del ${shortDate(d.week)}\n${nf.format(d.n)} de ${nf.format(d.total)} estudios (${pct(d.share)})`,
+          `“${d.word}”, week of ${shortDate(d.week)}\n${nf.format(d.n)} of ${nf.format(d.total)} papers (${pct(d.share)})`),
+      })),
+    ],
+  });
+  plot.setAttribute("aria-label", tr(`Qué porcentaje de los estudios usa en el título: ${found.join(", ")}.`, `Share of papers whose title uses: ${found.join(", ")}.`));
+  plot.querySelectorAll('g[aria-label="line"] path').forEach(drawLine);
+  box.replaceChildren(plot);
+}
+
+// --- Estudios de la semana ---
 
 function renderPapers() {
   const t = topics.get(state.topic);
@@ -254,11 +489,18 @@ function renderPapers() {
   more.textContent = tr(`Ver más estudios (quedan ${nf.format(Math.max(0, hits.length - state.shown))})`, `Show more papers (${nf.format(Math.max(0, hits.length - state.shown))} left)`);
 }
 
+// --- Modelos ---
+
 function renderModels() {
   const hf = radar.hf;
-  if (!hf.length) { $("models-lead").textContent = tr("Todavía no hay fotos de Hugging Face.", "No Hugging Face snapshots yet."); $("models-wrap").hidden = true; $("task").parentElement.hidden = true; return; }
-  const counts = d3.rollups(hf, (v) => v.length, (d) => d.task).sort((a, b) => b[1] - a[1]);
-  const [topTask, topCount] = counts[0];
+  if (!hf.length) {
+    $("models-lead").textContent = tr("Todavía no hay fotos de Hugging Face.", "No Hugging Face snapshots yet.");
+    for (const id of ["models-wrap", "tasks-chart"]) $(id).closest(".table-wrap, figure").hidden = true;
+    $("task").parentElement.hidden = true;
+    return;
+  }
+  taskCounts = d3.rollups(hf, (v) => v.length, (d) => d.task).sort((a, b) => b[1] - a[1]);
+  const [topTask, topCount] = taskCounts[0];
   const fresh = hf.filter((m) => m.previous_date && m.previous_rank == null).length;
   const task = lower(taskName(topTask));
   $("models-lead").textContent = tr(
@@ -267,8 +509,50 @@ function renderModels() {
     `Hugging Face is where AI models are shared for anyone to download and use. These are the 100 drawing the most interest today; ${topCount} are for ${task}, the most common use.` +
       (hf[0].previous_date ? ` ${fresh} are new to the list since yesterday.` : " Starting tomorrow you'll see which ones rise and fall."));
   $("models-table").classList.toggle("no-prev", !hf[0].previous_date);
-  $("task").append(...counts.map(([task, n]) => el("option", { value: task }, `${taskName(task)} (${n})`)));
+  $("task").append(...taskCounts.map(([task, n]) => el("option", { value: task }, `${taskName(task)} (${n})`)));
+  renderTasks();
   renderModelRows();
+}
+
+function setTask(task) {
+  state.task = task;
+  state.models = PAGE;
+  $("task").value = task;
+  const was = animate;
+  animate = false;  // al filtrar no se repite la animación de las barras
+  renderTasks();
+  animate = was;
+  renderModelRows();
+}
+
+function renderTasks() {
+  const box = $("tasks-chart");
+  const width = box.clientWidth || 640;
+  const data = taskCounts.slice(0, 8).map(([task, n]) => ({ task, n, name: taskName(task) }));
+  const longest = Math.max(...data.map((d) => d.name.length));
+  const plot = Plot.plot({
+    width,
+    height: data.length * 30 + 20,
+    marginLeft: Math.min(width * 0.5, 12 + longest * 7.5),
+    marginRight: 36,
+    style: STYLE,
+    color: { type: "identity" },
+    x: { axis: null },
+    y: { label: null, domain: data.map((d) => d.name), tickSize: 0 },
+    marks: [
+      Plot.barX(data, { x: "n", y: "name", fill: (d) => (d.task === state.task ? ACCENT : BAR), insetTop: 4, insetBottom: 4 }),
+      Plot.text(data, { x: "n", y: "name", text: (d) => String(d.n), textAnchor: "start", dx: 6, fill: "#171a21" }),
+      Plot.tip(data, Plot.pointerY({
+        x: "n", y: "name",
+        title: (d) => tr(`${d.name}: ${d.n} modelos\n${d.task === state.task ? "Tocá para ver todos" : "Tocá para ver solo estos"}`,
+                         `${d.name}: ${d.n} models\n${d.task === state.task ? "Click to see all" : "Click to see only these"}`),
+      })),
+    ],
+  });
+  plot.setAttribute("aria-label", tr("Cuántos de los 100 modelos sirven para cada tarea.", "How many of the 100 models are for each task."));
+  plot.addEventListener("click", () => { if (plot.value) setTask(plot.value.task === state.task ? "" : plot.value.task); });
+  growBars(plot, data, (d) => d.n);
+  box.replaceChildren(plot);
 }
 
 function movement(m) {
@@ -298,6 +582,8 @@ function renderModelRows() {
   }));
 }
 
+// --- Cómo está hecho ---
+
 function renderHow() {
   const n = radar.pipeline.tables;
   const b = (x) => el("b", {}, x);
@@ -316,7 +602,7 @@ function renderHow() {
     ["Resúmenes (marts)", ["Calcula con SQL cuánto pesa cada tema por semana, si sube o baja, y quién sube en el ranking de modelos."]],
     ["Controles y publicación", ["Revisa que los datos estén bien y publica esta página. Todo tarda ", b(`${nf.format(radar.pipeline.seconds)} segundos`), "."]],
   ];
-  $("flow").replaceChildren(...steps.map(([step, what]) => el("li", {}, el("span", { class: "step" }, step), el("span", { class: "what" }, ...what))));
+  $("flow").replaceChildren(...steps.map(([step, what], i) => el("li", { style: `--i: ${i}` }, el("span", { class: "step" }, step), el("span", { class: "what" }, ...what))));
   $("checks").replaceChildren(...radar.pipeline.checks.map((c) => el("li", {},
     el("span", { class: `mark ${c.passed ? "ok" : "warn"}`, "aria-label": c.passed ? tr("Pasó", "Passed") : tr("Aviso", "Warning") }, c.passed ? "✓" : "!"),
     el("span", {}, c.description))));

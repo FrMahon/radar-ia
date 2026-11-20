@@ -10,7 +10,7 @@
 
 A daily data pipeline that reads every new AI paper on arXiv and the top 100 trending models on Hugging Face, and turns them into a dashboard that answers: **which topics are gaining ground, which are fading, and which models are taking off right now?**
 
-**[Open the dashboard →](https://frmahon.github.io/radar-ia/en/)**
+**[Open the dashboard →](https://frmahon.github.io/radar-ia/en/)** Guess which topic grew the most, search how often any word shows up in paper titles week by week, and filter today's trending models by task.
 
 ![Dashboard screenshot](docs/captura.png)
 
@@ -45,7 +45,7 @@ Hugging Face ──┘                               └────────
 | Topics | 10-topic taxonomy tagged by regular expressions on the title, using a `REGEXP` function registered in SQLite from Python. Abstracts are ignored: almost all of them mention "benchmark" or "agent" in passing, which inflates topics. | `src/radar/sql/20_topics.sql` |
 | Marts | Weekly share per topic (full weeks only), change over the period, and model ranking moves. | `src/radar/sql/30_marts.sql` |
 | Checks | Each check is a `SELECT` that returns the rows that break it: uniqueness, completeness, referential integrity, ranges, volume gaps and freshness. If one fails, nothing is published. | `src/radar/sql/checks/` |
-| Publish | Exports two small JSON files; GitHub Actions publishes the static page every day. | `src/radar/export.py`, `site/`, `.github/workflows/pipeline.yml` |
+| Publish | Exports three small JSON files (topics, this week's papers, weekly word counts for the search); GitHub Actions publishes the static page every day. | `src/radar/export.py`, `site/`, `.github/workflows/pipeline.yml` |
 
 ### Design decisions
 

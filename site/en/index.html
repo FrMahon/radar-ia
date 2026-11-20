@@ -23,16 +23,29 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="loading">
   <main>
     <header class="opening">
       <p class="lang"><a href="./" hreflang="es" lang="es">Español</a></p>
       <h1 id="headline">What is AI research about?</h1>
       <p class="dek" id="dek">Which topics AI research is about today, week by week.</p>
+      <div class="stats" id="stats"></div>
       <ul class="findings" id="findings"></ul>
     </header>
 
-    <section class="topics" aria-labelledby="topics-title">
+    <section class="quiz reveal" aria-labelledby="quiz-title">
+      <h2 id="quiz-title">A quick game</h2>
+      <p class="lead" id="quiz-question"></p>
+      <div class="chips" id="quiz-options" role="group" aria-labelledby="quiz-question"></div>
+      <button type="button" class="link" id="quiz-skip">No idea, show me the answer</button>
+      <p class="verdict" id="quiz-verdict" aria-live="polite"></p>
+      <figure class="chart" id="quiz-result" hidden>
+        <div id="growth-chart"></div>
+        <figcaption id="growth-note"></figcaption>
+      </figure>
+    </section>
+
+    <section class="topics reveal" aria-labelledby="topics-title">
       <h2 id="topics-title">Topic by topic</h2>
       <p class="lead">Each line is a topic: it shows how many of every 100 papers that week mention it in their title. Pick a topic from the list or click a line.</p>
       <div class="topics-grid">
@@ -44,7 +57,20 @@
       </div>
     </section>
 
-    <section class="papers" aria-labelledby="papers-title">
+    <section class="words reveal" aria-labelledby="words-title">
+      <h2 id="words-title">Search a word</h2>
+      <p class="lead">Type a word and see how many paper titles use it, week by week. To compare, separate up to three with commas.</p>
+      <div class="filters">
+        <input type="search" id="words-input" placeholder="for example: agent, llm" aria-label="Words to search" autocomplete="off">
+      </div>
+      <div class="chips suggest" id="words-suggest"></div>
+      <figure class="chart">
+        <div id="words-chart"></div>
+        <figcaption id="words-note" aria-live="polite"></figcaption>
+      </figure>
+    </section>
+
+    <section class="papers reveal" aria-labelledby="papers-title">
       <h2 id="papers-title">This week's papers</h2>
       <p class="lead" id="papers-lead"></p>
       <div class="filters">
@@ -55,9 +81,13 @@
       <button type="button" class="more" id="more" hidden>Show more papers</button>
     </section>
 
-    <section class="models" aria-labelledby="models-title">
+    <section class="models reveal" aria-labelledby="models-title">
       <h2 id="models-title">Today's most popular AI models</h2>
       <p class="lead" id="models-lead"></p>
+      <figure class="chart tasks">
+        <div id="tasks-chart"></div>
+        <figcaption>What the 100 models are for. Click a bar to see only those.</figcaption>
+      </figure>
       <label class="select">Used for
         <select id="task"><option value="">All</option></select>
       </label>
@@ -70,7 +100,7 @@
       <button type="button" class="more" id="more-models" hidden>Show more models</button>
     </section>
 
-    <section class="how" aria-labelledby="how-title">
+    <section class="how reveal" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
       <p class="lead">Behind this page is a data pipeline: a Python and SQL program that runs by itself every day on GitHub Actions. It uses no external libraries and needs about 26 MB of memory.</p>
       <ol class="flow" id="flow"></ol>

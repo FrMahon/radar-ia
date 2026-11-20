@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +20,27 @@ def rows(con: sqlite3.Connection, sql: str, *params) -> list[dict]:
 def _write(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+WORD = re.compile(r"[a-z0-9]+")
+
+
+def stem(word: str) -> str:
+    """Plural simple a singular ("agents" → "agent"). app.js aplica la misma regla a lo que se busca."""
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+def word_trends(con: sqlite3.Connection, min_papers: int = 15) -> dict:
+    """Cuántos papers por semana (semanas completas) tienen cada palabra en el título."""
+    # shortcut: palabras sueltas, sin frases ("chain of thought"); si se piden, exportar bigramas.
+    weeks = [w for (w,) in con.execute("SELECT DISTINCT week FROM mart_weekly_topics ORDER BY week")]
+    index = {w: i for i, w in enumerate(weeks)}
+    counts: dict[str, list[int]] = {}
+    for week, title in con.execute("SELECT week, title FROM stg_papers"):
+        if week in index:
+            for word in {stem(w) for w in WORD.findall(title.lower())}:
+                counts.setdefault(word, [0] * len(weeks))[index[week]] += 1
+    return {"weeks": weeks, "words": {w: c for w, c in sorted(counts.items()) if sum(c) >= min_papers}}
 
 
 def export(con: sqlite3.Connection, out_dir: Path, checks: list[dict], seconds: float, recent_days: int = 7) -> None:
@@ -50,3 +72,4 @@ def export(con: sqlite3.Connection, out_dir: Path, checks: list[dict], seconds: 
         p["topics"] = json.loads(p["topics"])
     _write(out_dir / "radar.json", radar)
     _write(out_dir / "papers.json", papers)
+    _write(out_dir / "words.json", word_trends(con))
