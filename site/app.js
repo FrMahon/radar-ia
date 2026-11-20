@@ -62,6 +62,7 @@ async function main() {
   state.topic = top.id;
 
   renderOpening(top);
+  renderFindings();
   renderTopicList();
   renderTopic();
   renderModels();
@@ -79,6 +80,19 @@ async function main() {
 function renderOpening(top) {
   $("headline").textContent = `De cada 100 estudios nuevos sobre inteligencia artificial, ${per100(top.share_end)} tratan sobre ${top.name.toLowerCase()}`;
   $("dek").textContent = `Es el tema más frecuente entre los ${nf.format(radar.papers_total)} estudios publicados desde el ${longDate(radar.coverage.first_day)} en arXiv, el sitio donde investigadores de todo el mundo comparten su trabajo. Abajo podés ver los demás temas, los estudios de esta semana y los modelos de IA más populares del momento. Se actualiza solo todos los días.`;
+}
+
+// Lo importante en frases cortas, para quien no va a mirar el gráfico.
+function renderFindings() {
+  const since = asDate(radar.weekly[0]?.week ?? radar.coverage.first_day).toLocaleDateString("es-AR", { month: "long", timeZone: "UTC" });
+  const byChange = radar.topics.filter((t) => t.change != null).sort((a, b) => b.change - a.change);
+  const up = byChange[0], down = byChange.at(-1);
+  const items = [`En los últimos 7 días se publicaron ${nf.format(papers.length)} estudios nuevos sobre IA.`];
+  if (up && up.change >= 0.005) items.push(`${up.name} es el tema que más crece desde ${since}.`);
+  if (down && down.change <= -0.005) items.push(`${down.name} es el que más baja.`);
+  const model = radar.hf[0];
+  if (model) items.push(`El modelo más popular hoy en Hugging Face es ${model.model_id.split("/").pop()}, que sirve para ${taskName(model.task).toLowerCase()}.`);
+  $("findings").replaceChildren(...items.map((t) => el("li", {}, t)));
 }
 
 function renderTopicList() {

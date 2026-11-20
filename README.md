@@ -2,6 +2,8 @@
 
 **[Ver el tablero](https://frmahon.github.io/radar-ia/)**
 
+> **In English:** a daily data pipeline that tracks what AI research is about. It pulls new AI papers from the arXiv API and the top 100 trending models from Hugging Face, lands them as raw JSONL, models them with SQL in SQLite (staging → topics → marts), runs SQL data-quality checks that block publishing on failure, and ships a static, interactive dashboard to GitHub Pages via GitHub Actions. Pure Python standard library; the full build peaks at about 26 MB of RAM.
+
 Qué se investiga en inteligencia artificial, actualizado todos los días: los papers de IA que se publican en arXiv, agrupados por tema y semana, y los modelos que más crecen en Hugging Face.
 
 ![Captura del tablero](docs/captura.png)

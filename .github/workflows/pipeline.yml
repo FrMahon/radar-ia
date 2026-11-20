@@ -42,6 +42,7 @@ jobs:
       # Si la caché no está (primera vez o se borró), el pipeline baja solo las 12 semanas.
       # La clave lleva el intento: un "Re-run" conserva el run_id y una caché no se sobrescribe.
       - name: Restaurar arXiv
+        id: cache
         uses: actions/cache/restore@v6
         with:
           path: data/raw/arxiv
@@ -51,8 +52,8 @@ jobs:
       - name: Extraer, cargar, transformar, controlar y exportar
         run: radar run
         env:
-          # Un push de código solo republica con los datos que ya hay.
-          RADAR_SKIP_EXTRACT: ${{ github.event_name == 'push' && '1' || '' }}
+          # Un push de código solo republica con los datos que ya hay; si no hay caché, descarga.
+          RADAR_SKIP_EXTRACT: ${{ github.event_name == 'push' && steps.cache.outputs.cache-matched-key != '' && '1' || '' }}
 
       - name: Guardar arXiv
         if: always()

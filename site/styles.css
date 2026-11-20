@@ -42,6 +42,10 @@ h1 {
 
 .dek { margin: 18px 0 0; max-width: 62ch; color: var(--ink-2); font-size: 19px; }
 
+.findings { margin: 28px 0 0; padding: 0; list-style: none; max-width: 62ch; }
+.findings li { padding: 10px 0 10px 18px; border-top: 1px solid var(--rule); position: relative; }
+.findings li::before { content: ""; position: absolute; left: 0; top: 21px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
 section { margin-top: 88px; }
 h2 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 700; }
 h3 { margin: 40px 0 0; font-size: 18px; }
