@@ -56,14 +56,14 @@ const TOPICS_EN = {
   audio: ["Speech and audio", "Recognizing and generating speech and sound."],
 };
 const CHECKS_EN = {
-  complete_paper: "Every paper has a title, abstract and date",
-  has_papers: "There are arXiv papers to show (with no data, an empty page is never published)",
-  hf_unique_rank: "In each Hugging Face snapshot, one rank per model and one model per rank",
-  known_topic: "Every tag points to a topic in the taxonomy and to an existing paper",
-  share_range: "Weekly shares are between 0 and 1",
-  unique_paper: "Each paper appears only once",
+  complete_paper: "Every paper has a title, a summary and a date",
+  has_papers: "There are papers to show (an empty page is never published)",
+  hf_unique_rank: "No two models share the same place on the Hugging Face list",
+  known_topic: "Every topic given to a paper exists, and so does the paper",
+  share_range: "No percentage is below 0 or above 100",
+  unique_paper: "No paper is repeated",
   warn_freshness: "Data is less than 5 days old",
-  weekly_volume: "No week has less than 40% of the average volume (that would be a gap in the extraction)",
+  weekly_volume: "No week has far fewer papers than usual (that would mean something failed to download)",
 };
 const WORD_IDEAS = ["agent, llm", "diffusion, transformer", "reasoning", "robot", "safety", "benchmark"];
 
@@ -590,16 +590,16 @@ function renderHow() {
   const steps = EN ? [
     ["Download", ["Every day it asks arXiv for new AI papers (", b(nf.format(radar.coverage.days)), " days collected so far) and records which models are trending on Hugging Face."]],
     ["Raw files", ["Stores everything exactly as it arrived, one file per day. If a run is cut short, the next one fills in only what's missing."]],
-    ["Cleaning (staging)", ["Loads the data into a SQLite database and removes duplicates: ", b(nf.format(n.raw_arxiv)), " records become ", b(nf.format(n.stg_papers)), " unique papers."]],
+    ["Cleaning", ["Puts the data in order and removes duplicates: ", b(nf.format(n.raw_arxiv)), " records become ", b(nf.format(n.stg_papers)), " unique papers."]],
     ["Topics", ["Looks for keywords in each title to tell what it's about: ", b(nf.format(n.fct_paper_topics)), " tags across ", b(String(radar.topics.length)), " topics."]],
-    ["Summaries (marts)", ["Computes with SQL how much each topic weighs per week, whether it's rising or falling, and who's climbing the model ranking."]],
+    ["Summaries", ["Works out how much each topic weighs each week, whether it's rising or falling, and which models are climbing the list."]],
     ["Checks and publishing", ["Verifies the data is sound and publishes this page. The whole run takes ", b(`${nf.format(radar.pipeline.seconds)} seconds`), "."]],
   ] : [
     ["Descarga", ["Todos los días le pide a arXiv los estudios nuevos sobre IA (ya junta ", b(nf.format(radar.coverage.days)), " días) y anota qué modelos son tendencia en Hugging Face."]],
     ["Archivo original", ["Guarda todo tal como llegó, un archivo por día. Si algo se corta, la próxima vez completa solo lo que falta."]],
-    ["Limpieza (staging)", ["Ordena los datos en una base SQLite y saca repetidos: ", b(nf.format(n.raw_arxiv)), " registros quedan en ", b(nf.format(n.stg_papers)), " estudios únicos."]],
+    ["Limpieza", ["Ordena los datos y saca los repetidos: ", b(nf.format(n.raw_arxiv)), " registros quedan en ", b(nf.format(n.stg_papers)), " estudios únicos."]],
     ["Temas", ["Busca palabras clave en cada título para saber de qué trata: ", b(nf.format(n.fct_paper_topics)), " etiquetas en ", b(String(radar.topics.length)), " temas."]],
-    ["Resúmenes (marts)", ["Calcula con SQL cuánto pesa cada tema por semana, si sube o baja, y quién sube en el ranking de modelos."]],
+    ["Resúmenes", ["Calcula cuánto pesa cada tema cada semana, si sube o baja, y qué modelos suben en la lista."]],
     ["Controles y publicación", ["Revisa que los datos estén bien y publica esta página. Todo tarda ", b(`${nf.format(radar.pipeline.seconds)} segundos`), "."]],
   ];
   $("flow").replaceChildren(...steps.map(([step, what], i) => el("li", { style: `--i: ${i}` }, el("span", { class: "step" }, step), el("span", { class: "what" }, ...what))));

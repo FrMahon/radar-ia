@@ -74,7 +74,7 @@ def test_hf_movers_compare_with_previous_snapshot(con):
 def test_checks_pass_on_clean_data(con):
     results = {c["name"]: c for c in run_checks(con)}
     assert all(c["passed"] for c in results.values() if c["severity"] == "error")
-    assert results["unique_paper"]["description"] == "Cada paper aparece una sola vez"
+    assert results["unique_paper"]["description"] == "Ningún estudio está repetido"
 
 
 def test_checks_catch_duplicate_rank(con):
