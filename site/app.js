@@ -124,7 +124,7 @@ function countUp(node, to, format = (n) => nf.format(n)) {
 function growBars(plot, data, value) {
   if (!animate) return;
   plot.classList.add("grow");
-  plot.querySelectorAll('g[aria-label="bar"] rect').forEach((r, i) => { r.style.transformOrigin = value(data[i]) < 0 ? "right" : "left"; });
+  plot.querySelectorAll('g[data-mark="bar"] rect').forEach((r, i) => { r.style.transformOrigin = value(data[i]) < 0 ? "right" : "left"; });
 }
 
 // Línea que se dibuja de izquierda a derecha.
@@ -132,6 +132,17 @@ function drawLine(path) {
   if (!animate || !path) return;
   path.setAttribute("pathLength", "1");
   path.classList.add("draw");
+}
+
+// Para el lector de pantalla cada gráfico es una imagen con una sola descripción. Plot pone aria-label ("line", "dot")
+// en cada grupo, que es inválido en un <g> y solo suma ruido: pasa a data-mark, que es lo que usan growBars y drawLine.
+function describe(plot, text) {
+  for (const g of plot.querySelectorAll("[aria-label]")) {
+    g.dataset.mark = g.getAttribute("aria-label");
+    g.removeAttribute("aria-label");
+  }
+  plot.setAttribute("role", "img");
+  plot.setAttribute("aria-label", text);
 }
 
 // --- Datos y arranque ---
@@ -142,26 +153,26 @@ const wordColor = new Map();
 
 async function main() {
   watchReveal();
+  const [radarFile, ...rest] = ["data/radar.json", "data/papers.json", "data/words.json"]
+    .map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); }));
+  rest.forEach((p) => p.catch(() => {}));  // si falla radar.json no se esperan los otros: que no queden como errores sin atender
   try {
-    [radar, papers, words] = await Promise.all(
-      ["data/radar.json", "data/papers.json", "data/words.json"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); }))
-    );
+    radar = await radarFile;
+    // La apertura solo necesita radar.json (27 KB): se muestra sin esperar los estudios (casi 500 KB).
+    topics = new Map(radar.topics.map((t) => [t.id, t]));
+    if (EN) for (const t of radar.topics) [t.name, t.description] = TOPICS_EN[t.id] ?? [t.name, t.description];
+    renderOpening(radar.topics[0]);  // ya viene ordenado del tema más frecuente al menos frecuente
+    renderStats();
+    [papers, words] = await Promise.all(rest);
   } catch {
     document.body.classList.remove("loading");
     $("dek").textContent = tr("No se pudieron cargar los datos. Recargá la página en unos minutos.", "Couldn't load the data. Reload the page in a few minutes.");
     return;
   }
-  if (EN) {
-    for (const t of radar.topics) [t.name, t.description] = TOPICS_EN[t.id] ?? [t.name, t.description];
-    for (const c of radar.pipeline.checks) c.description = CHECKS_EN[c.name] ?? c.description;
-  }
-  topics = new Map(radar.topics.map((t) => [t.id, t]));
+  if (EN) for (const c of radar.pipeline.checks) c.description = CHECKS_EN[c.name] ?? c.description;
   weekTotals = new Map(radar.weekly.map((d) => [d.week, d.total]));
-  const top = radar.topics[0];  // ya viene ordenado del tema más frecuente al menos frecuente
-  state.topic = top.id;
+  state.topic = radar.topics[0].id;
 
-  renderOpening(top);
-  renderStats();
   renderFindings();
   renderQuiz();
   renderTopicList();
@@ -206,9 +217,6 @@ function renderOpening(top) {
     : ["De cada 100 estudios nuevos sobre inteligencia artificial, ", n, ` tratan sobre ${lower(top.name)}`]));
   if (top.share_end < 0.005) n.textContent = per100(top.share_end);
   else countUp(n, Math.round(top.share_end * 100), String);
-  $("dek").textContent = tr(
-    "Es el tema más común en arXiv, el sitio donde investigadores de todo el mundo publican sus estudios. Más abajo podés jugar, buscar palabras y ver los modelos de IA más populares. Se actualiza solo todos los días.",
-    "It's the most common topic on arXiv, where researchers around the world post their papers. Below you can play a quick game, search words and see the most popular AI models. It updates itself every day.");
 }
 
 function renderStats() {
@@ -295,7 +303,7 @@ function renderGrowth() {
       Plot.tip(data, Plot.pointerY({ x: "points", y: "label", title: (d) => `${d.name}\n${capital(fromTo(d))}\n${tr("Tocá para verlo en detalle", "Click to see it in detail")}` })),
     ],
   });
-  plot.setAttribute("aria-label", tr("Cuánto subió o bajó cada tema.", "How much each topic rose or fell."));
+  describe(plot, tr("Cuánto subió o bajó cada tema.", "How much each topic rose or fell."));
   plot.addEventListener("click", () => {
     if (!plot.value) return;
     selectTopic(plot.value.id);
@@ -385,11 +393,11 @@ function renderChart() {
       })),
     ],
   });
-  plot.setAttribute("aria-label", tr(
+  describe(plot, tr(
     `Cuántos de cada 100 estudios por semana tratan cada tema. Resaltado: ${topics.get(state.topic).name}.`,
     `How many of every 100 papers each week are about each topic. Highlighted: ${topics.get(state.topic).name}.`));
   plot.addEventListener("click", () => { if (plot.value) selectTopic(plot.value.topic); });
-  drawLine(plot.querySelectorAll('g[aria-label="line"] path')[radar.topics.length - 1]);
+  drawLine(plot.querySelectorAll('g[data-mark="line"] path')[radar.topics.length - 1]);
   box.replaceChildren(plot);
 }
 
@@ -454,8 +462,8 @@ function renderWords() {
       })),
     ],
   });
-  plot.setAttribute("aria-label", tr(`Qué porcentaje de los estudios usa en el título: ${found.join(", ")}.`, `Share of papers whose title uses: ${found.join(", ")}.`));
-  plot.querySelectorAll('g[aria-label="line"] path').forEach(drawLine);
+  describe(plot, tr(`Qué porcentaje de los estudios usa en el título: ${found.join(", ")}.`, `Share of papers whose title uses: ${found.join(", ")}.`));
+  plot.querySelectorAll('g[data-mark="line"] path').forEach(drawLine);
   box.replaceChildren(plot);
 }
 
@@ -549,7 +557,7 @@ function renderTasks() {
       })),
     ],
   });
-  plot.setAttribute("aria-label", tr("Cuántos de los 100 modelos sirven para cada tarea.", "How many of the 100 models are for each task."));
+  describe(plot, tr("Cuántos de los 100 modelos sirven para cada tarea.", "How many of the 100 models are for each task."));
   plot.addEventListener("click", () => { if (plot.value) setTask(plot.value.task === state.task ? "" : plot.value.task); });
   growBars(plot, data, (d) => d.n);
   box.replaceChildren(plot);
