@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Copia en inglés de ../index.html: mismos ids y estructura (lo controla tests/test_site.py). -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radar de IA: what is AI research about?</title>
+  <meta name="description" content="What AI research is about: arXiv papers by topic, week by week, and the most popular models on Hugging Face. Updated every day.">
+  <meta property="og:title" content="Radar de IA: what is AI research about?">
+  <meta property="og:description" content="Which topics AI research is about, week by week, and today's most popular AI models. Updates itself every day.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://frmahon.github.io/radar-ia/en/">
+  <meta property="og:image" content="https://frmahon.github.io/radar-ia/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="es" href="https://frmahon.github.io/radar-ia/">
+  <link rel="alternate" hreflang="en" href="https://frmahon.github.io/radar-ia/en/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&family=Spectral:wght@500;600&display=swap">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header class="opening">
+      <p class="lang"><a href="./" hreflang="es" lang="es">Español</a></p>
+      <h1 id="headline">What is AI research about?</h1>
+      <p class="dek" id="dek">Which topics AI research is about today, week by week.</p>
+      <ul class="findings" id="findings"></ul>
+    </header>
+
+    <section class="topics" aria-labelledby="topics-title">
+      <h2 id="topics-title">Topic by topic</h2>
+      <p class="lead">Each line is a topic: it shows how many of every 100 papers that week mention it in their title. Pick a topic from the list or click a line.</p>
+      <div class="topics-grid">
+        <div class="topic-list" id="topic-list" role="radiogroup" aria-label="Topic"></div>
+        <figure class="chart">
+          <div id="chart"></div>
+          <figcaption id="topic-note" aria-live="polite"></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="papers" aria-labelledby="papers-title">
+      <h2 id="papers-title">This week's papers</h2>
+      <p class="lead" id="papers-lead"></p>
+      <div class="filters">
+        <input type="search" id="search" placeholder="Search titles" aria-label="Search titles">
+        <label class="check"><input type="checkbox" id="all-topics"> All topics</label>
+      </div>
+      <ol class="paper-list" id="paper-list"></ol>
+      <button type="button" class="more" id="more" hidden>Show more papers</button>
+    </section>
+
+    <section class="models" aria-labelledby="models-title">
+      <h2 id="models-title">Today's most popular AI models</h2>
+      <p class="lead" id="models-lead"></p>
+      <label class="select">Used for
+        <select id="task"><option value="">All</option></select>
+      </label>
+      <div class="table-wrap" id="models-wrap">
+        <table id="models-table">
+          <thead><tr><th scope="col">Rank</th><th scope="col" class="move-col">Since yesterday</th><th scope="col">Model</th><th scope="col">Used for</th><th scope="col" class="num">Likes</th><th scope="col" class="num">Days on the list</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <button type="button" class="more" id="more-models" hidden>Show more models</button>
+    </section>
+
+    <section class="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">Behind this page is a data pipeline: a Python and SQL program that runs by itself every day on GitHub Actions. It uses no external libraries and needs about 26 MB of memory.</p>
+      <ol class="flow" id="flow"></ol>
+      <h3>Data-quality checks from the last run</h3>
+      <p class="lead">If any check fails, the page isn't updated: the last version with correct data stays up.</p>
+      <ul class="checks" id="checks"></ul>
+    </section>
+
+    <footer>
+      <p id="updated"></p>
+      <p>Sources: <a href="https://arxiv.org">arXiv</a> (cs.AI, cs.CL, cs.LG and cs.CV) and the public <a href="https://huggingface.co/models?sort=trending">Hugging Face</a> API. Code on <a href="https://github.com/FrMahon/radar-ia">GitHub</a>.</p>
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/dist/plot.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

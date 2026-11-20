@@ -3,14 +3,14 @@
 **English** · [Español](README.es.md)
 
 [![pipeline](https://github.com/FrMahon/radar-ia/actions/workflows/pipeline.yml/badge.svg)](https://github.com/FrMahon/radar-ia/actions/workflows/pipeline.yml)
-[![live dashboard](https://img.shields.io/badge/dashboard-live-c41e3a)](https://frmahon.github.io/radar-ia/)
+[![live dashboard](https://img.shields.io/badge/dashboard-live-c41e3a)](https://frmahon.github.io/radar-ia/en/)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
 A daily data pipeline that reads every new AI paper on arXiv and the top 100 trending models on Hugging Face, and turns them into a dashboard that answers: **which topics are gaining ground, which are fading, and which models are taking off right now?**
 
-**[Open the dashboard →](https://frmahon.github.io/radar-ia/)**
+**[Open the dashboard →](https://frmahon.github.io/radar-ia/en/)**
 
 ![Dashboard screenshot](docs/captura.png)
 
