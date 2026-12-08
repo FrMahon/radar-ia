@@ -33,3 +33,9 @@ def test_hf_snapshot_is_saved_only_when_it_has_models(tmp_path, monkeypatch, bod
     assert path.exists() == saved
     if saved:
         assert '"rank": 1' in gzip.decompress(path.read_bytes()).decode()
+
+
+def test_hf_snapshot_drops_repeated_models():
+    # un modelo repetido rompe el control hf_unique_rank y, ya guardada la foto, trabaría la publicación
+    models = hf.fetch_trending(get=lambda url: b'[{"id": "a/x"}, {"id": "b/y"}, {"id": "a/x"}, {"id": "c/z"}]')
+    assert [(m["rank"], m["id"]) for m in models] == [(1, "a/x"), (2, "b/y"), (3, "c/z")]

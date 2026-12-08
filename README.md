@@ -16,7 +16,7 @@ A daily data pipeline that reads every new AI paper on arXiv and the top 100 tre
 
 - **Zero dependencies.** Python standard library and SQLite only. The full run peaks at about 26 MB of RAM.
 - **Real data engineering, small enough to read in an afternoon.** Raw layer → SQL staging → topics → marts, plus data-quality checks that block publishing when they fail.
-- **Free to run forever.** GitHub Actions runs it every morning and publishes to GitHub Pages. No servers, no API keys.
+- **Free to run forever.** GitHub Actions runs it twice a day and publishes to GitHub Pages. No servers, no API keys.
 
 ## Quick start
 
