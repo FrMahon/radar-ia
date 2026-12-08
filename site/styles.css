@@ -319,6 +319,11 @@ footer p { margin: 4px 0; }
   #models-table :is(th, td):last-child { display: none; }
   td.model { min-width: 8em; }
 }
+/* Dos columnas de temas solo entran en un celular angosto si el porcentaje va debajo del nombre. */
+@media (max-width: 430px) {
+  .topic-list button { grid-template-columns: 1fr; align-content: start; padding-inline: 8px; }
+  .topic-list .share { padding-left: 1.6em; }
+}
 
 /* --- Juego y botones redondos ---------------------------------------------------- */
 
