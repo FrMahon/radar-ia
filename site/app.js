@@ -1,16 +1,16 @@
 // Radar de IA: lee los JSON que exporta el pipeline y arma la página (index.html en español, en/index.html en inglés).
-const ACCENT = "#b31b1b";
-const GREY = "#c3c8d1";
-const BAR = "#7b8394";
-// Colores validados con el script de dataviz (contraste y daltonismo) sobre el fondo #f9fafb.
-const WORD_COLORS = ["#b31b1b", "#2457c5", "#1f8a70"];
-const UP = "#2457c5", DOWN = "#c4621a";  // sube azul, baja naranja
-const STYLE = { fontFamily: "inherit", fontSize: "13px", color: "#5d6370" };
+// Los colores viven en styles.css (claro y oscuro): así los gráficos cambian de modo sin redibujarse.
+// Validados con el script de dataviz (contraste y daltonismo) en los dos modos.
+const ACCENT = "var(--accent)";
+const GREY = "var(--line)";
+const BAR = "var(--bar)";
+const WORD_COLORS = [ACCENT, "var(--word-2)", "var(--word-3)"];
+const UP = "var(--word-2)", DOWN = "var(--down)";  // sube azul, baja naranja
+const STYLE = { fontFamily: "inherit", fontSize: "13px", color: "var(--ink-2)" };
 const PAGE = 15;  // cuántos suma cada "Ver más"
 const FIRST_PAPERS = 5, FIRST_MODELS = 10;
 const EN = document.documentElement.lang === "en";
 const LOCALE = EN ? "en-US" : "es-AR";
-const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tr = (es, en) => (EN ? en : es);
 
 const TASKS = {
@@ -112,8 +112,6 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-let animate = !CALM;  // la línea del tema se dibuja sola una única vez, al abrir
-
 // Para el lector de pantalla cada gráfico es una imagen con una sola descripción. Plot pone aria-label ("line", "dot")
 // en cada grupo, que es inválido en un <g> y solo suma ruido: pasa a data-mark.
 function describe(plot, text) {
@@ -124,6 +122,20 @@ function describe(plot, text) {
   plot.setAttribute("role", "img");
   plot.setAttribute("aria-label", text);
 }
+
+// --- Modo claro u oscuro: sigue al sistema hasta que la persona elige ---
+
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => (document.documentElement.dataset.theme || (systemDark.matches ? "dark" : "light")) === "dark";
+const renderThemeButton = () => { $("theme").textContent = isDark() ? tr("Modo claro", "Light mode") : tr("Modo oscuro", "Dark mode"); };
+$("theme").addEventListener("click", () => {
+  const theme = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.theme = theme; } catch { /* navegación privada: el cambio dura esta visita */ }
+  renderThemeButton();
+});
+systemDark.addEventListener("change", renderThemeButton);
+renderThemeButton();
 
 // --- Datos y arranque ---
 
@@ -143,6 +155,7 @@ async function main() {
     renderOpening(radar.topics[0]);  // ya viene ordenado del tema más frecuente al menos frecuente
     state.topic = radar.topics[0].id;
     renderTopicList();
+    renderRadarFrame();
     renderTopic();
     [papers, words] = await Promise.all(rest);
   } catch {
@@ -153,6 +166,8 @@ async function main() {
   if (EN) for (const c of radar.pipeline.checks) c.description = CHECKS_EN[c.name] ?? c.description;
   weekTotals = new Map(radar.weekly.map((d) => [d.week, d.total]));
 
+  renderBlips();
+  renderRadarTopic();
   renderPapers();
   renderQuiz();
   renderWordIdeas();
@@ -187,10 +202,70 @@ async function main() {
 // --- Apertura ---
 
 function renderOpening(top) {
-  const n = el("span", { class: "big" }, per100(top.share_end));
-  $("headline").replaceChildren(...(EN
-    ? ["Out of every 100 new AI research papers, ", n, ` are about ${lower(top.name)}`]
-    : ["De cada 100 estudios nuevos sobre inteligencia artificial, ", n, ` tratan sobre ${lower(top.name)}`]));
+  $("headline").textContent = tr(
+    `De cada 100 estudios nuevos sobre inteligencia artificial, ${per100(top.share_end)} tratan sobre ${lower(top.name)}`,
+    `Out of every 100 new AI research papers, ${per100(top.share_end)} are about ${lower(top.name)}`);
+}
+
+// --- Radar: un sector por tema, un punto por estudio de la semana (los más nuevos, más afuera) ---
+
+const RADAR = { inner: 18, outer: 98, days: 7 };  // days: igual que recent_days en export.py
+const sectorAngle = () => 360 / radar.topics.length;
+// f va de 0 (centro) a 1 (borde). Con raíz, anillos de igual área: la densidad de puntos refleja la cantidad.
+const radius = (f) => Math.sqrt(RADAR.inner ** 2 + f * (RADAR.outer ** 2 - RADAR.inner ** 2));
+const polar = (r, deg) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`;
+};
+const wedge = (from, to) => `M0 0L${polar(RADAR.outer, from)}A${RADAR.outer} ${RADAR.outer} 0 0 1 ${polar(RADAR.outer, to)}Z`;
+
+// Dos números entre 0 y 1 que salen del texto (FNV-1a): el mismo estudio cae siempre en el mismo lugar.
+function scatter(text) {
+  let h = 2166136261;
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return [(h >>> 16) / 65536, (h & 0xffff) / 65536];
+}
+
+function renderRadarFrame() {
+  const step = sectorAngle();
+  const svg = d3.select("#radar").append("svg").attr("viewBox", "-100 -100 200 200").attr("role", "img");
+  for (let i = 0; i <= RADAR.days; i++) svg.append("circle").attr("class", "ring").attr("r", radius(i / RADAR.days));
+  svg.append("path").attr("class", "spokes").attr("d", radar.topics.map((_, i) => `M0 0L${polar(RADAR.outer, i * step)}`).join(""));
+  svg.append("path").attr("class", "beam").attr("d", wedge(0, step));
+  radar.topics.forEach((t, i) => {
+    const g = svg.append("g").attr("class", "sector").attr("data-topic", t.id).on("click", () => selectTopic(t.id));
+    g.append("title").text(t.name);
+    g.append("path").attr("class", "area").attr("d", wedge(i * step, (i + 1) * step));
+    g.append("path").attr("class", "blips").style("--i", i);
+  });
+}
+
+function renderBlips() {
+  const step = sectorAngle();
+  const days = [...new Set(papers.map((p) => p.date))].sort();
+  radar.topics.forEach((t, i) => {
+    // Un solo <path> por tema: cada punto es un trazo de largo cero con la punta redonda.
+    const dots = papers.filter((p) => p.topics.includes(t.id)).map((p) => {
+      const [a, b] = scatter(p.id + t.id);
+      return `M${polar(radius((days.indexOf(p.date) + a) / days.length), (i + 0.06 + b * 0.88) * step)}h0`;
+    });
+    document.querySelector(`#radar [data-topic="${t.id}"] .blips`).setAttribute("d", dots.join(""));
+  });
+  document.querySelector("#radar svg").classList.add("swept");
+}
+
+function renderRadarTopic() {
+  const i = radar.topics.findIndex((t) => t.id === state.topic);
+  const t = radar.topics[i];
+  document.querySelector("#radar .beam").style.transform = `rotate(${i * sectorAngle()}deg)`;
+  for (const g of document.querySelectorAll("#radar .sector")) g.classList.toggle("on", g.dataset.topic === state.topic);
+  if (!papers) return;
+  const n = nf.format(papers.filter((p) => p.topics.includes(t.id)).length);
+  const text = tr(
+    `Cada punto es un estudio de los últimos días; los más nuevos, más afuera. En rojo, los ${n} sobre ${lower(t.name)}.`,
+    `Each dot is a paper from the last few days, newest toward the edge. In red, the ${n} on ${lower(t.name)}.`);
+  $("radar-note").textContent = text;
+  document.querySelector("#radar svg").setAttribute("aria-label", text);
 }
 
 // Los dos períodos que compara mart_topic_growth: las primeras 4 semanas y las últimas 4.
@@ -254,9 +329,9 @@ function renderGrowth() {
     y: { label: null, domain: data.map((d) => d.label), tickSize: 0 },
     marks: [
       Plot.barX(data, { x: "points", y: "label", fill: (d) => (d.points >= 0 ? UP : DOWN), insetTop: 5, insetBottom: 5 }),
-      Plot.ruleX([0], { stroke: "#5d6370" }),
-      Plot.text(data.filter((d) => d.points >= 0), { x: "points", y: "label", text: (d) => signed(d.points), textAnchor: "start", dx: 6, fill: "#171a21" }),
-      Plot.text(data.filter((d) => d.points < 0), { x: "points", y: "label", text: (d) => signed(d.points), textAnchor: "end", dx: -6, fill: "#171a21" }),
+      Plot.ruleX([0], { stroke: "var(--ink-2)" }),
+      Plot.text(data.filter((d) => d.points >= 0), { x: "points", y: "label", text: (d) => signed(d.points), textAnchor: "start", dx: 6, fill: "var(--ink)" }),
+      Plot.text(data.filter((d) => d.points < 0), { x: "points", y: "label", text: (d) => signed(d.points), textAnchor: "end", dx: -6, fill: "var(--ink)" }),
       Plot.tip(data, Plot.pointerY({ x: "points", y: "label", title: (d) => `${d.name}\n${capital(fromTo(d))}\n${tr("Tocá para verlo en detalle", "Click to see it in detail")}` })),
     ],
   });
@@ -318,6 +393,7 @@ function renderTopic() {
       `Over the last four weeks it showed up in ${of100(t.share_end)} of every 100 papers; over the first four (${first}), in ${of100(t.share_start)}.`));
   }
   renderChart();
+  renderRadarTopic();
   if (papers) renderPapers();  // en la primera pintura todavía se están descargando
 }
 
@@ -351,7 +427,7 @@ function renderChart() {
       Plot.lineY(data.filter((d) => d.topic !== state.topic), { x: "date", y: "share", z: "topic", stroke: GREY, strokeWidth: 1.2, curve: "monotone-x" }),
       Plot.lineY(sel, { x: "date", y: "share", stroke: ACCENT, strokeWidth: 2.6, curve: "monotone-x" }),
       Plot.dot(sel.slice(-1), { x: "date", y: "share", fill: ACCENT, r: 4 }),
-      Plot.text(labels.filter((d) => !d.on), { x: "date", y: "y", text: "label", textAnchor: "start", dx: 9, fill: "#5d6370" }),
+      Plot.text(labels.filter((d) => !d.on), { x: "date", y: "y", text: "label", textAnchor: "start", dx: 9, fill: "var(--ink-2)" }),
       Plot.text(labels.filter((d) => d.on), { x: "date", y: "y", text: "label", textAnchor: "start", dx: 9, fill: ACCENT, fontWeight: 700 }),
       Plot.tip(data, Plot.pointer({
         x: "date", y: "share", z: "topic",
@@ -365,12 +441,6 @@ function renderChart() {
     `Cuántos de cada 100 estudios por semana tratan cada tema. Resaltado: ${topics.get(state.topic).name}.`,
     `How many of every 100 papers each week are about each topic. Highlighted: ${topics.get(state.topic).name}.`));
   plot.addEventListener("click", () => { if (plot.value) selectTopic(plot.value.topic); });
-  const line = plot.querySelectorAll('g[data-mark="line"] path')[radar.topics.length - 1];
-  if (animate && line) {
-    line.setAttribute("pathLength", "1");
-    line.classList.add("draw");
-  }
-  animate = false;
   box.replaceChildren(plot);
 }
 
@@ -432,7 +502,7 @@ function renderWords() {
     marks: [
       Plot.lineY(data, { x: "date", y: "share", z: "word", stroke: "color", strokeWidth: 2.4, curve: "monotone-x" }),
       Plot.dot(last, { x: "date", y: "share", fill: "color", r: 4 }),
-      Plot.text(last, { x: "date", y: "share", text: "word", textAnchor: "start", dx: 8, fill: "#171a21", fontWeight: 600 }),
+      Plot.text(last, { x: "date", y: "share", text: "word", textAnchor: "start", dx: 8, fill: "var(--ink)", fontWeight: 600 }),
       Plot.tip(data, Plot.pointer({
         x: "date", y: "share", z: "word",
         title: (d) => tr(
@@ -471,7 +541,7 @@ function renderPapers() {
   } else {
     list.replaceChildren(...hits.slice(0, state.shown).map((p) => el("li", {},
       el("a", { href: `https://arxiv.org/abs/${p.id}`, target: "_blank", rel: "noopener" }, p.title),
-      el("div", { class: "meta" }, `${shortDate(p.date)}, ${p.category}${p.topics.length ? `. ${tr("Temas", "Topics")}: ${p.topics.map((id) => lower(topics.get(id).name)).join(", ")}` : ""}`))));
+      el("div", { class: "meta" }, `arXiv:${p.id} [${p.category}], ${shortDate(p.date)}${p.topics.length ? `. ${tr("Temas", "Topics")}: ${p.topics.map((id) => lower(topics.get(id).name)).join(", ")}` : ""}`))));
   }
   const more = $("more");
   more.hidden = hits.length <= state.shown;
@@ -530,7 +600,7 @@ function renderTasks() {
     y: { label: null, domain: data.map((d) => d.name), tickSize: 0 },
     marks: [
       Plot.barX(data, { x: "n", y: "name", fill: (d) => (d.task === state.task ? ACCENT : BAR), insetTop: 4, insetBottom: 4 }),
-      Plot.text(data, { x: "n", y: "name", text: (d) => String(d.n), textAnchor: "start", dx: 6, fill: "#171a21" }),
+      Plot.text(data, { x: "n", y: "name", text: (d) => String(d.n), textAnchor: "start", dx: 6, fill: "var(--ink)" }),
       Plot.tip(data, Plot.pointerY({
         x: "n", y: "name",
         title: (d) => tr(`${d.name}: ${d.n} modelos\n${d.task === state.task ? "Tocá para ver todos" : "Tocá para ver solo estos"}`,

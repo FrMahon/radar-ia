@@ -1,14 +1,28 @@
-/* Página clara y fría. El rojo es de arXiv y se usa solo para el tema elegido. */
+/* Un radar sobre los estudios de arXiv. El rojo es de arXiv y se usa solo para el tema elegido. */
 
 :root {
-  --paper: #f9fafb;
-  --ink: #171a21;
-  --ink-2: #5d6370;
-  --rule: #dfe2e8;
-  --line: #c3c8d1;
-  --accent: #b31b1b;
-  --focus: #2457c5;
+  color-scheme: light dark;  /* sigue al sistema hasta que la persona elige con el botón */
+  --paper: light-dark(#f9fafb, #131824);
+  --surface: light-dark(#fff, #1d2433);
+  --hover: light-dark(#eef0f3, #222a3a);
+  --band: light-dark(#eff1f5, #1a202d);
+  --ink: light-dark(#171a21, #e9ecf2);
+  --ink-2: light-dark(#5d6370, #a2abbd);
+  --rule: light-dark(#dfe2e8, #2a3244);
+  --line: light-dark(#c3c8d1, #465068);
+  --accent: light-dark(#b31b1b, #e8574e);
+  --focus: light-dark(#2457c5, #86adff);
+  --blip: light-dark(#8b93a5, #6d7890);
+  --bar: light-dark(#7b8394, #6d7890);
+  --word-2: light-dark(#2457c5, #4f87e8);
+  --word-3: light-dark(#1f8a70, #22a07f);
+  --down: light-dark(#c4621a, #c97428);
+  --ok: light-dark(#1f7a4d, #4cc38a);
+  --warn: light-dark(#a15c00, #e0a04a);
+  --serif: "STIX Two Text", Georgia, serif;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -29,14 +43,19 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; 
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; margin: 0 0 40px; font-size: 15px; color: var(--ink-2); }
-.masthead strong { color: var(--ink); }
+.opening { display: grid; grid-template-columns: 1fr 320px; gap: 0 48px; align-items: center; }
+.masthead { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 24px; margin: 0 0 24px; font-size: 15px; color: var(--ink-2); }
+.masthead > span:first-child { display: flex; flex-wrap: wrap; align-items: center; white-space: pre-wrap; }
+.masthead img { margin-right: 8px; }
+.masthead strong { color: var(--ink); font-size: 18px; }
 .masthead a { padding: 4px 0; }
+.actions { display: flex; align-items: center; gap: 20px; }
+.masthead .link { margin: 0; padding: 4px 0; }
 
 h1 {
   margin: 0;
   max-width: 30ch;
-  font-family: Spectral, Georgia, serif;
+  font-family: var(--serif);
   font-weight: 600;
   font-size: clamp(32px, 4.6vw, 46px);
   line-height: 1.1;
@@ -46,11 +65,12 @@ h1 {
 
 .dek { margin: 18px 0 0; max-width: 62ch; color: var(--ink-2); font-size: 19px; }
 
-section { margin-top: 88px; }
+section { margin-top: 96px; }
 section.topics { margin-top: 32px; }
-section.papers { margin-top: 48px; }
-h2 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 700; }
-summary { margin-top: 32px; padding: 4px 0; font-size: 18px; font-weight: 700; cursor: pointer; }
+section.papers { margin-top: 72px; }
+h2 { margin: 0; font-family: var(--serif); font-size: 34px; line-height: 1.15; font-weight: 600; text-wrap: balance; }
+h3 { margin: 0; font-size: 19px; line-height: 1.3; font-weight: 700; }
+summary { margin-top: 20px; padding: 4px 0; font-size: 15px; font-weight: 700; cursor: pointer; }
 .lead { margin: 6px 0 0; max-width: 64ch; color: var(--ink-2); }
 
 /* --- Temas ------------------------------------------------------------------ */
@@ -78,12 +98,12 @@ summary { margin-top: 32px; padding: 4px 0; font-size: 18px; font-weight: 700; c
   text-align: left;
   cursor: pointer;
 }
-.topic-list button:hover { color: var(--ink); background: #eef0f3; }
-.topic-list button[aria-checked="true"] { color: var(--ink); border-left-color: var(--accent); background: #fff; }
+.topic-list button:hover { color: var(--ink); background: var(--hover); }
+.topic-list button[aria-checked="true"] { color: var(--ink); border-left-color: var(--accent); background: var(--surface); }
 .topic-list .name { font-weight: 500; }
 
 .chart { margin: 0; min-width: 0; }
-.chart svg { display: block; overflow: visible; }
+.chart svg { display: block; overflow: visible; --plot-background: var(--surface); }  /* el globo de Plot es blanco por defecto */
 .chart figcaption { margin-top: 12px; max-width: 60ch; color: var(--ink-2); }
 .chart figcaption strong { color: var(--ink); font-weight: 600; }
 
@@ -97,7 +117,7 @@ input[type="search"], select {
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
 }
 input[type="search"] { width: min(360px, 100%); }
@@ -107,7 +127,7 @@ select { max-width: 100%; }
 
 .paper-list { list-style: none; margin: 20px 0 0; padding: 0; max-width: 760px; }
 .paper-list li { padding: 14px 0; border-top: 1px solid var(--rule); }
-.paper-list a { font-family: Spectral, Georgia, serif; font-size: 19px; font-weight: 500; line-height: 1.3; text-decoration: none; }
+.paper-list a { font-family: var(--serif); font-size: 19px; font-weight: 500; line-height: 1.3; text-decoration: none; }
 .paper-list a:hover { text-decoration: underline; }
 .paper-list .meta { margin-top: 4px; color: var(--ink-2); font-size: 14px; }
 .paper-list .empty { color: var(--ink-2); }
@@ -115,11 +135,12 @@ select { max-width: 100%; }
 .more {
   margin-top: 16px;
   font: inherit;
+  color: var(--ink);
   font-size: 15px;
   padding: 7px 14px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 .more:hover { border-color: var(--ink-2); }
@@ -171,16 +192,21 @@ td.model .author { color: var(--ink-2); font-weight: 400; }
 .checks { list-style: none; margin: 16px 0 0; padding: 0; max-width: 760px; }
 .checks li { display: flex; gap: 10px; padding: 6px 0; }
 .checks .mark { width: 1.2em; flex: none; font-weight: 700; }
-.checks .ok { color: #1f7a4d; }
-.checks .warn { color: #a15c00; }
+.checks .ok { color: var(--ok); }
+.checks .warn { color: var(--warn); }
 
-footer { margin-top: 88px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 14px; }
+/* Lo técnico va al final y en chico: es para quien quiera saber más. */
+.how h2 { font-family: inherit; font-size: 19px; font-weight: 700; }
+.how { padding-top: 32px; border-top: 1px solid var(--rule); font-size: 15px; }
+
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 14px; }
 footer p { margin: 4px 0; }
 
 @media (max-width: 760px) {
   main { padding: 20px 16px 32px; }
   .masthead { margin-bottom: 28px; }
   section { margin-top: 64px; }
+  h2 { font-size: 28px; }
   .topics-grid { grid-template-columns: 1fr; gap: 20px; }
   .topics-grid .chart { order: -1; }
   .topic-list { grid-template-columns: 1fr 1fr; }
@@ -190,9 +216,7 @@ footer p { margin: 4px 0; }
   td.model { min-width: 8em; }
 }
 
-/* --- Título, juego y botones redondos --------------------------------------------- */
-
-h1 .big { color: var(--accent); font-variant-numeric: tabular-nums; }
+/* --- Juego y botones redondos ---------------------------------------------------- */
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; align-items: center; }
 .chip {
@@ -201,12 +225,12 @@ h1 .big { color: var(--accent); font-variant-numeric: tabular-nums; }
   padding: 7px 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   cursor: pointer;
 }
 .chip:hover { border-color: var(--ink-2); }
-.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .suggest { margin-top: 12px; }
 .suggest .chip { font-size: 14px; padding: 4px 12px; }
 .hint { color: var(--ink-2); font-size: 14px; }
@@ -216,8 +240,8 @@ h1 .big { color: var(--accent); font-variant-numeric: tabular-nums; }
 
 .verdict { margin: 22px 0 0; max-width: 62ch; font-size: 19px; font-weight: 500; }
 .verdict:empty { display: none; }
-.verdict.right::before { content: "✓ "; color: #1f7a4d; }
-#quiz-result { margin-top: 16px; max-width: 760px; }
+.verdict.right::before { content: "✓ "; color: var(--ok); }
+#quiz-result { margin-top: 16px; }
 
 .legend { display: flex; gap: 8px; align-items: baseline; }
 .legend + .legend { margin-top: 4px; }
@@ -228,11 +252,45 @@ h1 .big { color: var(--accent); font-variant-numeric: tabular-nums; }
 .words .chart { margin-top: 20px; }
 :is(#chart, #growth-chart, #tasks-chart) svg { cursor: pointer; }
 
+/* --- Banda para jugar con los datos --- */
+
+.play { padding: 36px 32px; border-radius: 12px; background: var(--band); }
+.play-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; margin-top: 24px; }
+.play-grid section { margin: 0; min-width: 0; }
+.play-grid .chips .chip { font-size: 14px; padding: 5px 12px; }
+
+/* --- Radar: cada punto es un estudio de la semana --- */
+
+.radar { margin: 0; }
+#radar { aspect-ratio: 1; }
+#radar svg { display: block; width: 100%; overflow: visible; }
+.radar .ring, .radar .spokes { fill: none; stroke: var(--rule); stroke-width: 0.5; }
+.radar .ring:last-of-type { stroke: var(--line); }
+.radar .beam { fill: var(--accent); fill-opacity: 0.09; stroke: var(--accent); stroke-width: 0.7; }
+.radar .sector { cursor: pointer; }
+.radar .sector .area { fill: transparent; }
+.radar .blips { fill: none; stroke: var(--blip); stroke-width: 1.7; stroke-linecap: round; }
+.radar .sector:hover .blips { stroke: var(--ink); }
+.radar .sector.on .blips { stroke: var(--accent); }
+.radar figcaption { margin-top: 12px; min-height: 3lh; font-size: 14px; line-height: 1.4; color: var(--ink-2); text-align: center; text-wrap: balance; }
+
+/* Va después de las reglas que pisa. En el celular el radar es chico para que el gráfico quede arriba. */
+@media (max-width: 760px) {
+  .opening { grid-template-columns: 1fr; }
+  .masthead strong { font-size: inherit; }
+  .dek { font-size: 17px; }
+  .radar { display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: center; margin-top: 20px; }
+  .radar figcaption { margin: 0; min-height: 0; text-align: left; }
+  .radar .blips { stroke-width: 2.2; }
+  .play { padding: 24px 16px; }
+  .play-grid { grid-template-columns: 1fr; gap: 48px; }
+}
+
 /* --- Carga: esqueletos grises mientras llegan los datos ------------------------------ */
 
 .loading :is(#chart, #words-chart, #paper-list, #tasks-chart):empty {
   border-radius: 6px;
-  background: linear-gradient(90deg, #eceef2 25%, #f6f7f9 50%, #eceef2 75%) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, var(--hover) 25%, var(--surface) 50%, var(--hover) 75%) 0 0 / 200% 100%;
 }
 .loading :is(#chart, #words-chart):empty { height: 300px; }
 .loading #paper-list:empty { height: 240px; }
@@ -247,9 +305,12 @@ h1 .big { color: var(--accent); font-variant-numeric: tabular-nums; }
 
   .loading :is(#chart, #words-chart, #paper-list, #tasks-chart):empty { animation: shimmer 1.3s linear infinite; }
 
-  /* La línea del tema se dibuja una sola vez, al abrir la página. */
-  .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s cubic-bezier(0.3, 0.6, 0.2, 1) forwards; }
+  /* Al llegar los datos el haz da una vuelta y van apareciendo los estudios. */
+  .radar .beam { transition: transform 500ms cubic-bezier(0.3, 0.6, 0.2, 1); }
+  .radar .swept .beam { animation: sweep 1.4s linear; }
+  .radar .swept .blips { animation: appear 250ms both; animation-delay: calc(var(--i) * 140ms); }
 }
 
 @keyframes shimmer { to { background-position: -200% 0; } }
-@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes sweep { from { rotate: -360deg; } }
+@keyframes appear { from { opacity: 0; } }

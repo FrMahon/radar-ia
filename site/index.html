@@ -24,8 +24,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Las fuentes no frenan la primera pintura: el texto sale con la de sistema y cambia cuando llegan. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&family=Spectral:wght@500;600&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&family=STIX+Two+Text:wght@500;600&display=swap" media="print" onload="this.media='all'">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>try { if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme; } catch {}</script>
   <link rel="stylesheet" href="styles.css">
   <link rel="preload" href="data/radar.json" as="fetch" crossorigin>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Radar de IA", "description": "Cuántos estudios de inteligencia artificial publicados en arXiv (cs.AI, cs.CL, cs.LG y cs.CV) tratan cada tema, semana a semana, y los 100 modelos más populares de Hugging Face. Se actualiza solo todos los días.", "url": "https://frmahon.github.io/radar-ia/", "inLanguage": "es", "keywords": ["inteligencia artificial", "investigación", "arXiv", "Hugging Face", "tendencias"], "isAccessibleForFree": true, "creator": {"@type": "Person", "name": "Fran Mahon", "url": "https://fmahon.com"}, "isBasedOn": ["https://arxiv.org", "https://huggingface.co/models"], "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/radar.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/papers.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/words.json"}]}</script>
@@ -33,9 +34,15 @@
 <body class="loading">
   <main>
     <header class="opening">
-      <p class="masthead"><span><strong>Radar de IA</strong>, un proyecto de <a href="https://fmahon.com">Fran Mahon</a></span> <a href="en/" hreflang="en" lang="en">English</a></p>
-      <h1 id="headline">¿De qué se habla en la investigación en IA?</h1>
-      <p class="dek" id="dek">Todos los días, Radar de IA lee los estudios nuevos de arXiv, donde publican investigadores de todo el mundo, y los agrupa por tema según el título. Elegí un tema para ver cómo cambió y qué se publicó esta semana.</p>
+      <p class="masthead"><span><img src="favicon.svg" alt="" width="24" height="24"><strong>Radar de IA</strong>, un proyecto de <a href="https://fmahon.com">Fran Mahon</a></span> <span class="actions"><button type="button" class="link" id="theme"></button> <a href="en/" hreflang="en" lang="en">English</a></span></p>
+      <div class="intro">
+        <h1 id="headline">¿De qué se habla en la investigación en IA?</h1>
+        <p class="dek" id="dek">Todos los días, Radar de IA lee los estudios nuevos de arXiv, donde publican investigadores de todo el mundo, y los agrupa por tema según el título. Elegí un tema para ver cómo cambió y qué se publicó esta semana.</p>
+      </div>
+      <figure class="radar">
+        <div id="radar"></div>
+        <figcaption id="radar-note"></figcaption>
+      </figure>
     </header>
 
     <section class="topics" aria-labelledby="headline">
@@ -59,31 +66,6 @@
       <button type="button" class="more" id="more" hidden>Ver más estudios</button>
     </section>
 
-    <section class="quiz" aria-labelledby="quiz-title">
-      <h2 id="quiz-title">Un juego rápido</h2>
-      <p class="lead" id="quiz-question"></p>
-      <div class="chips" id="quiz-options" role="group" aria-labelledby="quiz-question"></div>
-      <button type="button" class="link" id="quiz-skip">No sé, mostrame la respuesta</button>
-      <p class="verdict" id="quiz-verdict" aria-live="polite"></p>
-      <figure class="chart" id="quiz-result" hidden>
-        <div id="growth-chart"></div>
-        <figcaption id="growth-note"></figcaption>
-      </figure>
-    </section>
-
-    <section class="words" aria-labelledby="words-title">
-      <h2 id="words-title">Buscá una palabra</h2>
-      <p class="lead">Escribí una palabra en inglés y mirá en cuántos títulos aparece, semana a semana. Para comparar, separá hasta tres con comas.</p>
-      <div class="filters">
-        <input type="search" id="words-input" placeholder="por ejemplo: agent, llm" aria-label="Palabras para buscar" autocomplete="off">
-      </div>
-      <div class="chips suggest" id="words-suggest"></div>
-      <figure class="chart">
-        <div id="words-chart"></div>
-        <figcaption id="words-note" aria-live="polite"></figcaption>
-      </figure>
-    </section>
-
     <section class="models" aria-labelledby="models-title">
       <h2 id="models-title">Los modelos de IA más populares de hoy</h2>
       <p class="lead" id="models-lead"></p>
@@ -101,6 +83,36 @@
         </table>
       </div>
       <button type="button" class="more" id="more-models" hidden>Ver más modelos</button>
+    </section>
+
+    <section class="play" aria-labelledby="play-title">
+      <h2 id="play-title">Probá con los datos</h2>
+      <div class="play-grid">
+        <section class="quiz" aria-labelledby="quiz-title">
+          <h3 id="quiz-title">Un juego rápido</h3>
+          <p class="lead" id="quiz-question"></p>
+          <div class="chips" id="quiz-options" role="group" aria-labelledby="quiz-question"></div>
+          <button type="button" class="link" id="quiz-skip">No sé, mostrame la respuesta</button>
+          <p class="verdict" id="quiz-verdict" aria-live="polite"></p>
+          <figure class="chart" id="quiz-result" hidden>
+            <div id="growth-chart"></div>
+            <figcaption id="growth-note"></figcaption>
+          </figure>
+        </section>
+
+        <section class="words" aria-labelledby="words-title">
+          <h3 id="words-title">Buscá una palabra</h3>
+          <p class="lead">Escribí una palabra en inglés y mirá en cuántos títulos aparece, semana a semana. Para comparar, separá hasta tres con comas.</p>
+          <div class="filters">
+            <input type="search" id="words-input" placeholder="por ejemplo: agent, llm" aria-label="Palabras para buscar" autocomplete="off">
+          </div>
+          <div class="chips suggest" id="words-suggest"></div>
+          <figure class="chart">
+            <div id="words-chart"></div>
+            <figcaption id="words-note" aria-live="polite"></figcaption>
+          </figure>
+        </section>
+      </div>
     </section>
 
     <section class="how" aria-labelledby="how-title">
