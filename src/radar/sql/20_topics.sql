@@ -12,7 +12,7 @@ INSERT INTO dim_topics VALUES
                     'Modelos que resuelven problemas paso a paso.'),
     ('rag',         'Búsqueda y RAG',         'retrieval[- ]augmented|\bRAG\b|\bretriever',
                     'Respuestas apoyadas en documentos buscados al momento.'),
-    ('seguridad',   'Seguridad y alineación', '\balignment\b|jailbreak|red[- ]teaming|\bRLHF\b|harmful|\bAI safety\b',
+    ('seguridad',   'Seguridad y alineación', '\b(safety|value|preference|AI|LLM|language model)[- ]alignment\b|\balignment[- ]faking|misalignment|jailbreak|red[- ]teaming|\bRLHF\b|harmful|\bAI safety\b',
                     'Que los modelos hagan lo que se espera y no causen daño.'),
     ('multimodal',  'Multimodal',             'multi-?modal|vision[- ]language|\bVLMs?\b',
                     'Modelos que combinan texto con imágenes, video o audio.'),

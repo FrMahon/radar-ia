@@ -28,19 +28,38 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <link rel="preload" href="data/radar.json" as="fetch" crossorigin>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Radar de IA", "description": "Cuántos estudios de inteligencia artificial publicados en arXiv (cs.AI, cs.CL, cs.LG y cs.CV) tratan cada tema, semana a semana, y los 100 modelos más populares de Hugging Face. Se actualiza solo todos los días.", "url": "https://frmahon.github.io/radar-ia/", "inLanguage": "es", "keywords": ["inteligencia artificial", "investigación", "arXiv", "Hugging Face", "tendencias"], "isAccessibleForFree": true, "creator": {"@type": "Person", "name": "FrMahon", "url": "https://github.com/FrMahon"}, "isBasedOn": ["https://arxiv.org", "https://huggingface.co/models"], "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/radar.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/papers.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/words.json"}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Radar de IA", "description": "Cuántos estudios de inteligencia artificial publicados en arXiv (cs.AI, cs.CL, cs.LG y cs.CV) tratan cada tema, semana a semana, y los 100 modelos más populares de Hugging Face. Se actualiza solo todos los días.", "url": "https://frmahon.github.io/radar-ia/", "inLanguage": "es", "keywords": ["inteligencia artificial", "investigación", "arXiv", "Hugging Face", "tendencias"], "isAccessibleForFree": true, "creator": {"@type": "Person", "name": "Fran Mahon", "url": "https://fmahon.com"}, "isBasedOn": ["https://arxiv.org", "https://huggingface.co/models"], "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/radar.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/papers.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/words.json"}]}</script>
 </head>
 <body class="loading">
   <main>
     <header class="opening">
-      <p class="lang"><a href="en/" hreflang="en" lang="en">English</a></p>
+      <p class="masthead"><span><strong>Radar de IA</strong>, un proyecto de <a href="https://fmahon.com">Fran Mahon</a></span> <a href="en/" hreflang="en" lang="en">English</a></p>
       <h1 id="headline">¿De qué se habla en la investigación en IA?</h1>
-      <p class="dek" id="dek">Los datos salen de arXiv, el sitio donde investigadores de todo el mundo publican sus estudios. Más abajo podés jugar, buscar palabras y ver los modelos de IA más populares. Se actualiza solo todos los días.</p>
-      <div class="stats" id="stats"></div>
-      <ul class="findings" id="findings"></ul>
+      <p class="dek" id="dek">Todos los días, Radar de IA lee los estudios nuevos de arXiv, donde publican investigadores de todo el mundo, y los agrupa por tema según el título. Elegí un tema para ver cómo cambió y qué se publicó esta semana.</p>
     </header>
 
-    <section class="quiz reveal" aria-labelledby="quiz-title">
+    <section class="topics" aria-labelledby="headline">
+      <div class="topics-grid" id="topics">
+        <div class="topic-list" id="topic-list" role="radiogroup" aria-label="Tema"></div>
+        <figure class="chart">
+          <div id="chart"></div>
+          <figcaption id="topic-note" aria-live="polite"></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="papers" aria-labelledby="papers-title">
+      <h2 id="papers-title">Los estudios de esta semana</h2>
+      <p class="lead" id="papers-lead"></p>
+      <div class="filters">
+        <input type="search" id="search" placeholder="Buscar en los títulos" aria-label="Buscar en los títulos">
+        <label class="check"><input type="checkbox" id="all-topics"> Todos los temas</label>
+      </div>
+      <ol class="paper-list" id="paper-list"></ol>
+      <button type="button" class="more" id="more" hidden>Ver más estudios</button>
+    </section>
+
+    <section class="quiz" aria-labelledby="quiz-title">
       <h2 id="quiz-title">Un juego rápido</h2>
       <p class="lead" id="quiz-question"></p>
       <div class="chips" id="quiz-options" role="group" aria-labelledby="quiz-question"></div>
@@ -52,19 +71,7 @@
       </figure>
     </section>
 
-    <section class="topics reveal" aria-labelledby="topics-title">
-      <h2 id="topics-title">Tema por tema</h2>
-      <p class="lead">Cada línea es un tema: muestra cuántos de cada 100 estudios de la semana hablan de él en su título. Elegí un tema en la lista o tocá una línea.</p>
-      <div class="topics-grid">
-        <div class="topic-list" id="topic-list" role="radiogroup" aria-label="Tema"></div>
-        <figure class="chart">
-          <div id="chart"></div>
-          <figcaption id="topic-note" aria-live="polite"></figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="words reveal" aria-labelledby="words-title">
+    <section class="words" aria-labelledby="words-title">
       <h2 id="words-title">Buscá una palabra</h2>
       <p class="lead">Escribí una palabra en inglés y mirá en cuántos títulos aparece, semana a semana. Para comparar, separá hasta tres con comas.</p>
       <div class="filters">
@@ -77,18 +84,7 @@
       </figure>
     </section>
 
-    <section class="papers reveal" aria-labelledby="papers-title">
-      <h2 id="papers-title">Los estudios de esta semana</h2>
-      <p class="lead" id="papers-lead"></p>
-      <div class="filters">
-        <input type="search" id="search" placeholder="Buscar en los títulos" aria-label="Buscar en los títulos">
-        <label class="check"><input type="checkbox" id="all-topics"> Todos los temas</label>
-      </div>
-      <ol class="paper-list" id="paper-list"></ol>
-      <button type="button" class="more" id="more" hidden>Ver más estudios</button>
-    </section>
-
-    <section class="models reveal" aria-labelledby="models-title">
+    <section class="models" aria-labelledby="models-title">
       <h2 id="models-title">Los modelos de IA más populares de hoy</h2>
       <p class="lead" id="models-lead"></p>
       <figure class="chart tasks">
@@ -107,18 +103,20 @@
       <button type="button" class="more" id="more-models" hidden>Ver más modelos</button>
     </section>
 
-    <section class="how reveal" aria-labelledby="how-title">
+    <section class="how" aria-labelledby="how-title">
       <h2 id="how-title">Cómo está hecho</h2>
       <p class="lead">Detrás de la página hay un programa que corre solo todos los días: junta los datos, los ordena, los revisa y publica esta página.</p>
       <ol class="flow" id="flow"></ol>
-      <h3>Lo que se revisó en la última actualización</h3>
-      <p class="lead">Si algún control falla, la página no se actualiza: queda la última versión con datos correctos.</p>
-      <ul class="checks" id="checks"></ul>
+      <details>
+        <summary>Lo que se revisó en la última actualización</summary>
+        <p class="lead">Si algún control falla, la página no se actualiza: queda la última versión con datos correctos.</p>
+        <ul class="checks" id="checks"></ul>
+      </details>
     </section>
 
     <footer>
       <p id="updated"></p>
-      <p>Fuentes: <a href="https://arxiv.org">arXiv</a> (cs.AI, cs.CL, cs.LG y cs.CV) y la API pública de <a href="https://huggingface.co/models?sort=trending">Hugging Face</a>. Código en <a href="https://github.com/FrMahon/radar-ia">GitHub</a>.</p>
+      <p>Fuentes: <a href="https://arxiv.org">arXiv</a> (cs.AI, cs.CL, cs.LG y cs.CV) y la API pública de <a href="https://huggingface.co/models?sort=trending">Hugging Face</a>. Código en <a href="https://github.com/FrMahon/radar-ia">GitHub</a>. Hecho por <a href="https://fmahon.com">Fran Mahon</a>.</p>
     </footer>
   </main>
 

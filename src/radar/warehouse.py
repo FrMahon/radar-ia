@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from functools import lru_cache
 from pathlib import Path
 
 from radar.raw import read_lines
@@ -11,13 +10,8 @@ from radar.raw import read_lines
 SQL_DIR = Path(__file__).parent / "sql"
 
 
-@lru_cache(maxsize=None)
-def _compiled(pattern: str) -> re.Pattern:
-    return re.compile(pattern, re.IGNORECASE)
-
-
 def _regexp(pattern: str, text: str | None) -> bool:
-    return text is not None and _compiled(pattern).search(text) is not None
+    return text is not None and re.search(pattern, text, re.IGNORECASE) is not None
 
 
 def connect(path: Path | str) -> sqlite3.Connection:

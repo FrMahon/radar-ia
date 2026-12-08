@@ -14,6 +14,8 @@ API = "https://huggingface.co/api/models?sort=trendingScore&limit=100"
 
 def fetch_trending(get: Callable[[str], bytes] = http_get) -> list[dict]:
     models = json.loads(get(API))
+    if not models:  # guardada, una lista vacía contaría como la foto del día y no se volvería a pedir
+        raise RuntimeError("Hugging Face devolvió una lista vacía")
     return [{"rank": i, **m} for i, m in enumerate(models, start=1)]
 
 

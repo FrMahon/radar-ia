@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import gzip
+import http.client
 import json
 import time
-import urllib.error
 import urllib.request
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -19,7 +19,7 @@ def get(url: str, tries: int = 4, wait: float = 15.0) -> bytes:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=90) as resp:
                 return resp.read()
-        except (urllib.error.URLError, TimeoutError):
+        except (OSError, http.client.HTTPException):  # URLError, timeouts y cortes a mitad de la respuesta
             if attempt == tries:
                 raise
             time.sleep(wait * attempt)

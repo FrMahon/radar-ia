@@ -125,3 +125,27 @@ def test_build_blocks_publication_without_papers(tmp_path):
     from radar.cli import cmd_build
     write_jsonl_gz(tmp_path / "raw" / "hf" / "2026-11-20.jsonl.gz", [{"rank": 1, **model("a/x")}])
     assert cmd_build(tmp_path, tmp_path / "site") == 1
+
+
+def test_build_blocks_publication_with_less_than_8_full_weeks(tmp_path):
+    from radar.cli import cmd_build
+    for n in range(7 * 7):  # 7 semanas completas: todavía no alcanza para publicar
+        day = MONDAY + timedelta(days=n)
+        write_jsonl_gz(tmp_path / "raw" / "arxiv" / f"{day}.jsonl.gz", [paper(f"p{n}", day, "An LLM agent")])
+    assert cmd_build(tmp_path, tmp_path / "site") == 1
+
+
+@pytest.mark.parametrize("title, tagged", [
+    ("Robust Safety Alignment for Reasoning Models", True),
+    ("Rethinking LLM Alignment", True),
+    ("Exposing Alignment-Faking Models", True),
+    ("Emergent Misalignment after Fine-Tuning", True),
+    ("Cross-Modal Feature Alignment for Satellite Images", False),
+    ("Thai Alignment of Parallel Corpora", False),
+])
+def test_safety_topic_ignores_other_kinds_of_alignment(tmp_path, title, tagged):
+    write_jsonl_gz(tmp_path / "arxiv" / f"{MONDAY}.jsonl.gz", [paper("1", MONDAY, title)])
+    con = connect(tmp_path / "w.db")
+    load(con, tmp_path)
+    transform(con)
+    assert bool(con.execute("SELECT 1 FROM fct_paper_topics WHERE topic_id = 'seguridad'").fetchone()) == tagged

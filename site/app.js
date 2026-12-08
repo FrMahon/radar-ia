@@ -6,7 +6,8 @@ const BAR = "#7b8394";
 const WORD_COLORS = ["#b31b1b", "#2457c5", "#1f8a70"];
 const UP = "#2457c5", DOWN = "#c4621a";  // sube azul, baja naranja
 const STYLE = { fontFamily: "inherit", fontSize: "13px", color: "#5d6370" };
-const PAGE = 15;
+const PAGE = 15;  // cuántos suma cada "Ver más"
+const FIRST_PAPERS = 5, FIRST_MODELS = 10;
 const EN = document.documentElement.lang === "en";
 const LOCALE = EN ? "en-US" : "es-AR";
 const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -30,6 +31,25 @@ const TASKS = {
   "robotics": "Robótica",
   "depth-estimation": "Estimación de profundidad",
   "mask-generation": "Segmentación de imágenes",
+  "audio-text-to-text": "Audio y texto a texto",
+  "audio-classification": "Clasificación de audio",
+  "fill-mask": "Completar texto",
+  "image-feature-extraction": "Embeddings de imágenes",
+  "image-segmentation": "Recorte de objetos en imágenes",
+  "image-text-to-image": "Imagen y texto a imagen",
+  "image-text-to-video": "Imagen y texto a video",
+  "image-to-3d": "Imagen a 3D",
+  "object-detection": "Detección de objetos",
+  "other": "Otra tarea",
+  "text-to-3d": "Texto a 3D",
+  "text-to-audio": "Texto a audio",
+  "time-series-forecasting": "Pronóstico de series de tiempo",
+  "translation": "Traducción",
+  "unconditional-image-generation": "Generación de imágenes",
+  "video-text-to-text": "Video y texto a texto",
+  "video-to-video": "Video a video",
+  "visual-document-retrieval": "Búsqueda en documentos",
+  "voice-activity-detection": "Detección de voz",
   "sin tarea": "Sin tarea declarada",
 };
 // En inglés casi todas las tareas se leen bien tal como las nombra Hugging Face; solo se aclaran estas.
@@ -37,7 +57,6 @@ const TASKS_EN = {
   "image-text-to-text": "Image and text to text",
   "automatic-speech-recognition": "Speech to text",
   "feature-extraction": "Embeddings",
-  "mask-generation": "Image segmentation",
   "sin tarea": "No task listed",
 };
 
@@ -57,7 +76,7 @@ const TOPICS_EN = {
 };
 const CHECKS_EN = {
   complete_paper: "Every paper has a title, a summary and a date",
-  has_papers: "There are papers to show (an empty page is never published)",
+  has_papers: "There are at least 8 full weeks of papers (a half-filled page is never published)",
   hf_unique_rank: "No two models share the same place on the Hugging Face list",
   known_topic: "Every topic given to a paper exists, and so does the paper",
   share_range: "No percentage is below 0 or above 100",
@@ -73,14 +92,12 @@ const signed = (v) => (Math.abs(v) < 0.05 ? "0" : `${v > 0 ? "+" : ""}${v.toLoca
 const asDate = (s) => new Date(`${s}T00:00:00Z`);
 const longDate = (s) => asDate(s).toLocaleDateString(LOCALE, { day: "numeric", month: "long", timeZone: "UTC" });
 const shortDate = (s) => asDate(s).toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" });
-const monthName = (s) => asDate(s).toLocaleDateString(LOCALE, { month: "long", timeZone: "UTC" });
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const lower = (s) => s[0].toLowerCase() + s.slice(1);  // solo la primera letra: "Búsqueda y RAG" → "búsqueda y RAG"
 const taskName = (t) => (EN ? TASKS_EN[t] ?? capital(t.replaceAll("-", " ")) : TASKS[t] ?? t.replaceAll("-", " "));
 const stem = (w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);  // misma regla que export.py
 const $ = (id) => document.getElementById(id);
 const per100 = (x) => (x < 0.005 ? tr("menos de 1", "fewer than 1") : String(Math.round(x * 100)));
-const trend = (c) => (c >= 0.005 ? tr("Sube", "Up") : c <= -0.005 ? tr("Baja", "Down") : tr("Estable", "Flat"));
 // Con un decimal: redondeado, "de 3 a 3" parecería que no cambió nada.
 const of100 = (x) => (x * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 const fromTo = (t) => tr(`de ${of100(t.share_start)} a ${of100(t.share_end)} de cada 100 estudios`, `from ${of100(t.share_start)} to ${of100(t.share_end)} of every 100 papers`);
@@ -95,47 +112,10 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-// --- Movimiento: secciones que aparecen al llegar, números que cuentan, líneas que se dibujan ---
-
-document.documentElement.classList.add("js");
-let animate = !CALM;  // en false al redibujar por cambio de tamaño, para no repetir animaciones
-
-function watchReveal() {
-  const sections = document.querySelectorAll(".reveal");
-  if (CALM || !("IntersectionObserver" in window)) { sections.forEach((s) => s.classList.add("shown")); return; }
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("shown"); io.unobserve(e.target); }
-  }, { rootMargin: "0px 0px -10% 0px" });
-  sections.forEach((s) => io.observe(s));
-}
-
-function countUp(node, to, format = (n) => nf.format(n)) {
-  if (CALM) { node.textContent = format(to); return; }
-  const start = performance.now();
-  const step = (now) => {
-    const k = Math.min(1, (now - start) / 1100);
-    node.textContent = format(Math.round(to * (1 - (1 - k) ** 3)));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-// Barras que crecen desde el cero (las negativas hacia la izquierda).
-function growBars(plot, data, value) {
-  if (!animate) return;
-  plot.classList.add("grow");
-  plot.querySelectorAll('g[data-mark="bar"] rect').forEach((r, i) => { r.style.transformOrigin = value(data[i]) < 0 ? "right" : "left"; });
-}
-
-// Línea que se dibuja de izquierda a derecha.
-function drawLine(path) {
-  if (!animate || !path) return;
-  path.setAttribute("pathLength", "1");
-  path.classList.add("draw");
-}
+let animate = !CALM;  // la línea del tema se dibuja sola una única vez, al abrir
 
 // Para el lector de pantalla cada gráfico es una imagen con una sola descripción. Plot pone aria-label ("line", "dot")
-// en cada grupo, que es inválido en un <g> y solo suma ruido: pasa a data-mark, que es lo que usan growBars y drawLine.
+// en cada grupo, que es inválido en un <g> y solo suma ruido: pasa a data-mark.
 function describe(plot, text) {
   for (const g of plot.querySelectorAll("[aria-label]")) {
     g.dataset.mark = g.getAttribute("aria-label");
@@ -147,22 +127,23 @@ function describe(plot, text) {
 
 // --- Datos y arranque ---
 
-const state = { topic: null, query: "", all: false, shown: PAGE, task: "", models: PAGE, quiz: null };
+const state = { topic: null, query: "", all: false, shown: FIRST_PAPERS, task: "", models: FIRST_MODELS, quiz: null };
 let radar, papers, words, topics, weekTotals, taskCounts;
 const wordColor = new Map();
 
 async function main() {
-  watchReveal();
   const [radarFile, ...rest] = ["data/radar.json", "data/papers.json", "data/words.json"]
     .map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); }));
   rest.forEach((p) => p.catch(() => {}));  // si falla radar.json no se esperan los otros: que no queden como errores sin atender
   try {
     radar = await radarFile;
-    // La apertura solo necesita radar.json (27 KB): se muestra sin esperar los estudios (casi 500 KB).
+    // La apertura (título y gráfico) solo necesita radar.json (27 KB): se muestra sin esperar los estudios (casi 500 KB).
     topics = new Map(radar.topics.map((t) => [t.id, t]));
     if (EN) for (const t of radar.topics) [t.name, t.description] = TOPICS_EN[t.id] ?? [t.name, t.description];
     renderOpening(radar.topics[0]);  // ya viene ordenado del tema más frecuente al menos frecuente
-    renderStats();
+    state.topic = radar.topics[0].id;
+    renderTopicList();
+    renderTopic();
     [papers, words] = await Promise.all(rest);
   } catch {
     document.body.classList.remove("loading");
@@ -171,12 +152,9 @@ async function main() {
   }
   if (EN) for (const c of radar.pipeline.checks) c.description = CHECKS_EN[c.name] ?? c.description;
   weekTotals = new Map(radar.weekly.map((d) => [d.week, d.total]));
-  state.topic = radar.topics[0].id;
 
-  renderFindings();
+  renderPapers();
   renderQuiz();
-  renderTopicList();
-  renderTopic();
   renderWordIdeas();
   $("words-input").value = WORD_IDEAS[0];
   renderWords();
@@ -184,8 +162,8 @@ async function main() {
   renderHow();
   document.body.classList.remove("loading");
 
-  $("search").addEventListener("input", (e) => { state.query = e.target.value.trim().toLowerCase(); state.shown = PAGE; renderPapers(); });
-  $("all-topics").addEventListener("change", (e) => { state.all = e.target.checked; state.shown = PAGE; renderPapers(); });
+  $("search").addEventListener("input", (e) => { state.query = e.target.value.trim().toLowerCase(); state.shown = FIRST_PAPERS; renderPapers(); });
+  $("all-topics").addEventListener("change", (e) => { state.all = e.target.checked; state.shown = FIRST_PAPERS; renderPapers(); });
   $("more").addEventListener("click", () => { state.shown += PAGE; renderPapers(); });
   $("task").addEventListener("change", (e) => { setTask(e.target.value); });
   $("more-models").addEventListener("click", () => { state.models += PAGE; renderModelRows(); });
@@ -198,12 +176,10 @@ async function main() {
     resize = setTimeout(() => {
       if (innerWidth === lastWidth) return;
       lastWidth = innerWidth;
-      animate = false;
       renderChart();
       renderWords();
       if (state.quiz) renderGrowth();
       if (taskCounts) renderTasks();
-      animate = !CALM;
     }, 150);
   });
 }
@@ -211,51 +187,32 @@ async function main() {
 // --- Apertura ---
 
 function renderOpening(top) {
-  const n = el("span", { class: "big" }, "0");
+  const n = el("span", { class: "big" }, per100(top.share_end));
   $("headline").replaceChildren(...(EN
     ? ["Out of every 100 new AI research papers, ", n, ` are about ${lower(top.name)}`]
     : ["De cada 100 estudios nuevos sobre inteligencia artificial, ", n, ` tratan sobre ${lower(top.name)}`]));
-  if (top.share_end < 0.005) n.textContent = per100(top.share_end);
-  else countUp(n, Math.round(top.share_end * 100), String);
 }
 
-function renderStats() {
-  const items = [
-    [radar.papers_total, tr("estudios leídos", "papers read")],
-    [radar.coverage.days, tr("días de datos", "days of data")],
-    [radar.hf.length, tr("modelos seguidos hoy", "models tracked today")],
-  ].filter(([n]) => n > 0);
-  $("stats").replaceChildren(...items.map(([n, label]) => {
-    const num = el("span", { class: "num" }, "0");
-    countUp(num, n);
-    return el("p", {}, num, el("span", { class: "label" }, label));
-  }));
-}
-
-// Lo importante en frases cortas, para quien no va a mirar el gráfico.
-function renderFindings() {
-  const since = monthName(radar.weekly[0]?.week ?? radar.coverage.first_day);
-  const byChange = radar.topics.filter((t) => t.change != null).sort((a, b) => b.change - a.change);
-  const up = byChange[0], down = byChange.at(-1);
-  const items = [tr(`En los últimos 7 días se publicaron ${nf.format(papers.length)} estudios nuevos sobre IA.`, `${nf.format(papers.length)} new AI papers were posted in the last 7 days.`)];
-  if (up && up.change >= 0.005) items.push(tr(`${up.name} es el tema que más crece desde ${since}.`, `${up.name} is the fastest-growing topic since ${since}.`));
-  if (down && down.change <= -0.005) items.push(tr(`${down.name} es el que más baja.`, `${down.name} is falling the most.`));
-  const model = radar.hf[0];
-  if (model) {
-    const name = model.model_id.split("/").pop(), task = lower(taskName(model.task));
-    items.push(tr(`El modelo más popular hoy en Hugging Face es ${name}, que sirve para ${task}.`, `The most popular model on Hugging Face today is ${name}, used for ${task}.`));
-  }
-  $("findings").replaceChildren(...items.map((t, i) => el("li", { style: `--i: ${i}` }, t)));
+// Los dos períodos que compara mart_topic_growth: las primeras 4 semanas y las últimas 4.
+function periods() {
+  const weeks = [...new Set(radar.weekly.map((d) => d.week))];
+  const range = (list) => {
+    const end = asDate(list.at(-1));
+    end.setUTCDate(end.getUTCDate() + 6);
+    return `${shortDate(list[0])} ${tr("al", "to")} ${shortDate(end.toISOString().slice(0, 10))}`;
+  };
+  return { first: range(weeks.slice(0, 4)), last: range(weeks.slice(-4)) };
 }
 
 // --- Juego: ¿qué tema creció más? ---
 
 function renderQuiz() {
   const ranked = radar.topics.filter((t) => t.change != null).sort((a, b) => b.change - a.change);
-  if (!ranked.length) { $("quiz-title").parentElement.hidden = true; return; }
+  if (!(ranked[0]?.change > 0)) { $("quiz-title").parentElement.hidden = true; return; }
+  const { first, last } = periods();
   $("quiz-question").textContent = tr(
-    `¿Qué tema creés que creció más desde ${monthName(radar.weekly[0].week)}? Elegí uno.`,
-    `Which topic do you think grew the most since ${monthName(radar.weekly[0].week)}? Pick one.`);
+    `Compará las primeras cuatro semanas (${first}) con las últimas cuatro (${last}). ¿Qué tema creció más?`,
+    `Compare the first four weeks (${first}) with the last four (${last}). Which topic grew the most?`);
   const options = [...ranked].sort((a, b) => a.name.localeCompare(b.name, LOCALE));
   $("quiz-options").replaceChildren(...options.map((t) => {
     const b = el("button", { type: "button", class: "chip", "aria-pressed": "false", "data-topic": t.id }, t.name);
@@ -272,8 +229,8 @@ function answerQuiz(ranked, pick) {
     ? tr(`El que más creció es ${best.name}: pasó ${fromTo(best)}.`, `The one that grew the most is ${best.name}: it went ${fromTo(best)}.`)
     : pick === best
       ? tr(`¡Acertaste! ${best.name} es el que más creció: pasó ${fromTo(best)}.`, `You got it! ${best.name} grew the most: it went ${fromTo(best)}.`)
-      : tr(`Casi. El que más creció es ${best.name} (${fromTo(best)}). ${pick.name} pasó ${fromTo(pick)}.`,
-           `Not quite. ${best.name} grew the most (${fromTo(best)}). ${pick.name} went ${fromTo(pick)}.`);
+      : tr(`${pick === ranked[1] && pick.change > 0 ? "Casi" : "No"}. El que más creció es ${best.name} (${fromTo(best)}). ${pick.name} ${pick.change < 0 ? "bajó" : "pasó"} ${fromTo(pick)}.`,
+           `${pick === ranked[1] && pick.change > 0 ? "Close" : "No"}. ${best.name} grew the most (${fromTo(best)}). ${pick.name} ${pick.change < 0 ? "fell" : "went"} ${fromTo(pick)}.`);
   $("quiz-verdict").classList.toggle("right", pick === best);
   $("quiz-result").hidden = false;
   state.quiz = { ranked, pick };
@@ -307,9 +264,8 @@ function renderGrowth() {
   plot.addEventListener("click", () => {
     if (!plot.value) return;
     selectTopic(plot.value.id);
-    $("topics-title").scrollIntoView();
+    $("topics").scrollIntoView();
   });
-  growBars(plot, data, (d) => d.points);
   box.replaceChildren(plot);
   $("growth-note").textContent = tr(
     "Azul: el tema sube. Naranja: baja. El número dice cuántos estudios de cada 100 ganó o perdió. Tocá una barra para ver ese tema en detalle.",
@@ -321,11 +277,9 @@ function renderGrowth() {
 function renderTopicList() {
   const list = $("topic-list");
   list.replaceChildren(...radar.topics.map((t) => {
-    const change = t.change == null ? "" : trend(t.change);
     const b = el("button", { type: "button", role: "radio", "data-topic": t.id },
       el("span", { class: "name" }, t.name),
-      el("span", { class: "share" }, t.share_end == null ? "" : pct(t.share_end, 0)),
-      el("span", { class: "change" }, change));
+      el("span", { class: "share" }, t.share_end == null ? "" : pct(t.share_end)));
     b.addEventListener("click", () => selectTopic(t.id));
     return b;
   }));
@@ -344,7 +298,7 @@ function renderTopicList() {
 function selectTopic(id) {
   if (id === state.topic) return;
   state.topic = id;
-  state.shown = PAGE;
+  state.shown = FIRST_PAPERS;
   renderTopic();
 }
 
@@ -358,13 +312,13 @@ function renderTopic() {
   const note = $("topic-note");
   note.replaceChildren(el("strong", {}, t.name), `: ${t.description} `);
   if (t.share_end != null) {
-    const since = monthName(radar.weekly[0].week);
+    const { first } = periods();
     note.append(tr(
-      `Hoy aparece en ${per100(t.share_end)} de cada 100 estudios; a principios de ${since}, en ${per100(t.share_start)} de cada 100.`,
-      `Today it shows up in ${per100(t.share_end)} of every 100 papers; in early ${since}, in ${per100(t.share_start)} of every 100.`));
+      `En las últimas cuatro semanas apareció en ${of100(t.share_end)} de cada 100 estudios; en las primeras cuatro (${first}), en ${of100(t.share_start)}.`,
+      `Over the last four weeks it showed up in ${of100(t.share_end)} of every 100 papers; over the first four (${first}), in ${of100(t.share_start)}.`));
   }
   renderChart();
-  renderPapers();
+  if (papers) renderPapers();  // en la primera pintura todavía se están descargando
 }
 
 function renderChart() {
@@ -372,19 +326,33 @@ function renderChart() {
   const width = box.clientWidth || 640;
   const data = radar.weekly.map((d) => ({ ...d, date: asDate(d.week), name: topics.get(d.topic).name }));
   const sel = data.filter((d) => d.topic === state.topic);
+  const height = Math.max(260, Math.min(400, width * 0.55));
+  const top = Math.max(...data.map((d) => d.share)) * 1.08;
+  // Nombre al final de la línea para los 4 temas más frecuentes y el elegido. De abajo hacia arriba, cada uno sube lo justo para no pisar al anterior.
+  const named = [...radar.topics.slice(0, 4).map((t) => t.id), state.topic];
+  const labels = data.filter((d) => d.week === radar.weekly.at(-1).week && named.includes(d.topic)).sort((a, b) => a.share - b.share);
+  let floor = 0;
+  for (const d of labels) {
+    d.y = Math.max(d.share, floor);
+    floor = d.y + (17 / (height - 50)) * top;
+    d.on = d.topic === state.topic;
+    // En el celular el nombre del elegido ya está abajo del gráfico y puede ser largo. Sin porcentaje: el de la lista es de 4 semanas y no coincidiría.
+    d.label = d.on && width < 500 ? "" : d.name;
+  }
   const plot = Plot.plot({
     width,
-    height: Math.max(260, Math.min(400, width * 0.55)),
+    height,
     marginLeft: 44,
-    marginRight: 12,
+    marginRight: 14 + Math.max(...labels.map((d) => d.label.length)) * 7.4,
     style: STYLE,
-    x: { type: "utc", label: null, tickFormat: (d) => d.toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" }), ticks: width < 500 ? 4 : 8 },
-    y: { label: tr("% de los estudios de cada semana", "% of each week's papers"), grid: true, tickFormat: (d) => `${Math.round(d * 100)}${tr(" %", "%")}`, domain: [0, Math.max(...data.map((d) => d.share)) * 1.08] },
+    x: { type: "utc", label: null, tickFormat: (d) => d.toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" }), ticks: sel.filter((_, i) => i % (width < 500 ? 4 : 2) === 0).map((d) => d.date) },
+    y: { label: tr("% de los estudios de cada semana", "% of each week's papers"), grid: true, tickFormat: (d) => `${Math.round(d * 100)}${tr(" %", "%")}`, domain: [0, top] },
     marks: [
       Plot.lineY(data.filter((d) => d.topic !== state.topic), { x: "date", y: "share", z: "topic", stroke: GREY, strokeWidth: 1.2, curve: "monotone-x" }),
       Plot.lineY(sel, { x: "date", y: "share", stroke: ACCENT, strokeWidth: 2.6, curve: "monotone-x" }),
       Plot.dot(sel.slice(-1), { x: "date", y: "share", fill: ACCENT, r: 4 }),
-      Plot.text(sel.slice(-1), { x: "date", y: "share", text: (d) => pct(d.share, 0), dy: -14, fill: ACCENT, fontWeight: 700, fontSize: 14 }),
+      Plot.text(labels.filter((d) => !d.on), { x: "date", y: "y", text: "label", textAnchor: "start", dx: 9, fill: "#5d6370" }),
+      Plot.text(labels.filter((d) => d.on), { x: "date", y: "y", text: "label", textAnchor: "start", dx: 9, fill: ACCENT, fontWeight: 700 }),
       Plot.tip(data, Plot.pointer({
         x: "date", y: "share", z: "topic",
         title: (d) => tr(
@@ -397,14 +365,22 @@ function renderChart() {
     `Cuántos de cada 100 estudios por semana tratan cada tema. Resaltado: ${topics.get(state.topic).name}.`,
     `How many of every 100 papers each week are about each topic. Highlighted: ${topics.get(state.topic).name}.`));
   plot.addEventListener("click", () => { if (plot.value) selectTopic(plot.value.topic); });
-  drawLine(plot.querySelectorAll('g[data-mark="line"] path')[radar.topics.length - 1]);
+  const line = plot.querySelectorAll('g[data-mark="line"] path')[radar.topics.length - 1];
+  if (animate && line) {
+    line.setAttribute("pathLength", "1");
+    line.classList.add("draw");
+  }
+  animate = false;
   box.replaceChildren(plot);
 }
 
 // --- Buscar palabras ---
 
+// hasOwn: "constructor" existe en todo objeto y no es una palabra de los datos.
+const hasWord = (w) => Object.hasOwn(words.words, stem(w));
+
 function renderWordIdeas() {
-  const ideas = WORD_IDEAS.filter((idea) => idea.split(", ").every((w) => words.words[stem(w)]));
+  const ideas = WORD_IDEAS.filter((idea) => idea.split(", ").every(hasWord));
   $("words-suggest").replaceChildren(el("span", { class: "hint" }, tr("Probá:", "Try:")), ...ideas.map((idea) => {
     const b = el("button", { type: "button", class: "chip" }, idea);
     b.addEventListener("click", () => { $("words-input").value = idea; renderWords(); });
@@ -414,8 +390,8 @@ function renderWordIdeas() {
 
 function renderWords() {
   const asked = [...new Set($("words-input").value.toLowerCase().split(",").map((w) => w.trim()).filter(Boolean))].slice(0, 3);
-  const found = asked.filter((w) => words.words[stem(w)]);
-  const missing = asked.filter((w) => !words.words[stem(w)]);
+  const found = asked.filter(hasWord);
+  const missing = asked.filter((w) => !hasWord(w));
   // Cada palabra conserva su color mientras siga en la búsqueda.
   for (const w of [...wordColor.keys()]) if (!found.includes(w)) wordColor.delete(w);
   for (const w of found) if (!wordColor.has(w)) wordColor.set(w, WORD_COLORS.find((c) => ![...wordColor.values()].includes(c)));
@@ -428,9 +404,12 @@ function renderWords() {
       tr(`“${w}” aparece en ${nf.format(d3.sum(counts))} títulos en estas ${words.weeks.length} semanas.`,
          `“${w}” shows up in ${nf.format(d3.sum(counts))} titles over these ${words.weeks.length} weeks.`));
   });
-  const misses = missing.map((w) => el("span", { class: "legend" },
-    tr(`“${w}” casi no aparece en los títulos (menos de 15 veces). Probá con otra palabra en inglés.`,
-       `“${w}” barely shows up in titles (fewer than 15 times). Try another word.`)));
+  // El conteo es por palabra suelta (WORD en export.py): con guion o espacio no significa que no aparezca.
+  const misses = missing.map((w) => el("span", { class: "legend" }, /[^a-z0-9]/.test(w)
+    ? tr(`“${w}” no se puede buscar: escribí una sola palabra en inglés, sin guiones ni espacios.`,
+         `“${w}” can't be searched: type a single word, without hyphens or spaces.`)
+    : tr(`“${w}” casi no aparece en los títulos (menos de 15 veces). Probá con otra palabra en inglés.`,
+         `“${w}” barely shows up in titles (fewer than 15 times). Try another word.`)));
   note.replaceChildren(...lines, ...misses);
   if (!asked.length) note.replaceChildren(tr("Escribí una palabra para empezar.", "Type a word to start."));
   if (!found.length) { box.replaceChildren(el("p", { class: "empty-chart" }, tr("Acá vas a ver el gráfico.", "The chart will show up here."))); return; }
@@ -463,7 +442,6 @@ function renderWords() {
     ],
   });
   describe(plot, tr(`Qué porcentaje de los estudios usa en el título: ${found.join(", ")}.`, `Share of papers whose title uses: ${found.join(", ")}.`));
-  plot.querySelectorAll('g[data-mark="line"] path').forEach(drawLine);
   box.replaceChildren(plot);
 }
 
@@ -474,6 +452,9 @@ function renderPapers() {
   const pool = state.all ? papers : papers.filter((p) => p.topics.includes(state.topic));
   const hits = state.query ? pool.filter((p) => p.title.toLowerCase().includes(state.query)) : pool;
   const days = papers.length ? tr(`entre el ${longDate(papers.at(-1).date)} y el ${longDate(papers[0].date)}`, `between ${longDate(papers.at(-1).date)} and ${longDate(papers[0].date)}`) : "";
+  $("papers-title").textContent = state.all
+    ? tr("Los estudios de esta semana", "This week's papers")
+    : tr(`Estudios de esta semana sobre ${lower(t.name)}`, `This week's papers on ${lower(t.name)}`);
   $("papers-lead").textContent = EN
     ? (state.all
       ? `${nf.format(papers.length)} papers posted ${days}. Click one to read it on arXiv.`
@@ -511,11 +492,14 @@ function renderModels() {
   const [topTask, topCount] = taskCounts[0];
   const fresh = hf.filter((m) => m.previous_date && m.previous_rank == null).length;
   const task = lower(taskName(topTask));
+  // La foto anterior no siempre es la de ayer (puede faltar un día): se nombra su fecha.
+  const prev = hf[0].previous_date;
+  if (prev) $("models-table").querySelector("th.move-col").textContent = tr(`Desde el ${shortDate(prev)}`, `Since ${shortDate(prev)}`);
   $("models-lead").textContent = tr(
-    `Hugging Face es el sitio donde se comparten modelos de IA para que cualquiera los descargue y use. Estos son los 100 que más interés despiertan hoy; ${topCount} sirven para ${task}, el uso más común.` +
-      (hf[0].previous_date ? ` ${fresh} son nuevos en la lista desde ayer.` : " Desde mañana vas a ver cuáles suben y cuáles bajan."),
-    `Hugging Face is where AI models are shared for anyone to download and use. These are the 100 drawing the most interest today; ${topCount} are for ${task}, the most common use.` +
-      (hf[0].previous_date ? ` ${fresh} are new to the list since yesterday.` : " Starting tomorrow you'll see which ones rise and fall."));
+    `Hugging Face es el sitio donde se comparten modelos de IA para que cualquiera los descargue y use. Estos son los 100 que más interés despiertan hoy; la tarea más común es “${task}” (${topCount} modelos).` +
+      (prev ? ` ${fresh} son nuevos en la lista desde el ${longDate(prev)}.` : " Desde mañana vas a ver cuáles suben y cuáles bajan."),
+    `Hugging Face is where AI models are shared for anyone to download and use. These are the 100 drawing the most interest today; the most common task is “${task}” (${topCount} models).` +
+      (prev ? ` ${fresh} are new to the list since ${longDate(prev)}.` : " Starting tomorrow you'll see which ones rise and fall."));
   $("models-table").classList.toggle("no-prev", !hf[0].previous_date);
   $("task").append(...taskCounts.map(([task, n]) => el("option", { value: task }, `${taskName(task)} (${n})`)));
   renderTasks();
@@ -524,12 +508,9 @@ function renderModels() {
 
 function setTask(task) {
   state.task = task;
-  state.models = PAGE;
+  state.models = FIRST_MODELS;
   $("task").value = task;
-  const was = animate;
-  animate = false;  // al filtrar no se repite la animación de las barras
   renderTasks();
-  animate = was;
   renderModelRows();
 }
 
@@ -559,7 +540,6 @@ function renderTasks() {
   });
   describe(plot, tr("Cuántos de los 100 modelos sirven para cada tarea.", "How many of the 100 models are for each task."));
   plot.addEventListener("click", () => { if (plot.value) setTask(plot.value.task === state.task ? "" : plot.value.task); });
-  growBars(plot, data, (d) => d.n);
   box.replaceChildren(plot);
 }
 
@@ -610,7 +590,7 @@ function renderHow() {
     ["Resúmenes", ["Calcula cuánto pesa cada tema cada semana, si sube o baja, y qué modelos suben en la lista."]],
     ["Controles y publicación", ["Revisa que los datos estén bien y publica esta página. Todo tarda ", b(`${nf.format(radar.pipeline.seconds)} segundos`), "."]],
   ];
-  $("flow").replaceChildren(...steps.map(([step, what], i) => el("li", { style: `--i: ${i}` }, el("span", { class: "step" }, step), el("span", { class: "what" }, ...what))));
+  $("flow").replaceChildren(...steps.map(([step, what]) => el("li", {}, el("span", { class: "step" }, step), el("span", { class: "what" }, ...what))));
   $("checks").replaceChildren(...radar.pipeline.checks.map((c) => el("li", {},
     el("span", { class: `mark ${c.passed ? "ok" : "warn"}`, "aria-label": c.passed ? tr("Pasó", "Passed") : tr("Aviso", "Warning") }, c.passed ? "✓" : "!"),
     el("span", {}, c.description))));
