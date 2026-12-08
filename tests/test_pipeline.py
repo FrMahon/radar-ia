@@ -149,3 +149,27 @@ def test_safety_topic_ignores_other_kinds_of_alignment(tmp_path, title, tagged):
     load(con, tmp_path)
     transform(con)
     assert bool(con.execute("SELECT 1 FROM fct_paper_topics WHERE topic_id = 'seguridad'").fetchone()) == tagged
+
+
+def test_build_publishes_clean_data_despite_warnings(raw, tmp_path):
+    from radar.cli import cmd_build
+    out = tmp_path / "site"
+    assert cmd_build(raw.parent, out) == 0
+    radar = json.loads((out / "radar.json").read_text(encoding="utf-8"))
+    assert any(not c["passed"] for c in radar["pipeline"]["checks"])  # datos viejos: avisa, no frena
+    # los campos que lee app.js: renombrar uno rompe la página sin romper el pipeline
+    assert {"rank", "model_id", "task", "likes", "previous_rank", "previous_date", "days_trending"} <= set(radar["hf"][0])
+    assert {"id", "name", "description", "share_start", "share_end", "change"} <= set(radar["topics"][0])
+    assert {"week", "topic", "papers", "total", "share"} <= set(radar["weekly"][0])
+    papers = json.loads((out / "papers.json").read_text(encoding="utf-8"))
+    assert {"id", "title", "date", "topics"} <= set(papers[0])
+
+
+def test_complete_paper_check_needs_a_title_but_not_an_abstract(con):
+    def failing():
+        return next(c["failing_rows"] for c in run_checks(con) if c["name"] == "complete_paper")
+
+    con.execute("UPDATE stg_papers SET abstract = '' WHERE paper_id = '0.0'")
+    assert failing() == 0  # la página no usa el resumen: no puede frenar la publicación
+    con.execute("UPDATE stg_papers SET title = '' WHERE paper_id = '0.0'")
+    assert failing() == 1

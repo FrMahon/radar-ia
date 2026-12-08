@@ -103,4 +103,8 @@ def extract(raw_dir: Path, today: date, window: int = 84, refresh: int = 7, log=
         if papers:  # un día vacío no se guarda: así se vuelve a pedir en la próxima corrida
             write_jsonl_gz(out / f"{day}.jsonl.gz", papers)
         log(f"arxiv {day}: {len(papers)} papers")
+    # arXiv puede responder bien y sin nada: sin esto la corrida queda en verde y los datos no avanzan
+    if not any((today - date.fromisoformat(p.name[:10])).days <= 5 for p in out.glob("*.jsonl.gz")):
+        failed += 1
+        log("arxiv: no hay papers de los últimos 5 días")
     return failed

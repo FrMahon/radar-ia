@@ -89,3 +89,21 @@ def test_extract_prunes_only_days_outside_the_window(tmp_path, monkeypatch):
     monkeypatch.setattr(arxiv, "fetch_day", lambda day: [])  # sin red; un día vacío no se escribe
     arxiv.extract(raw, today, window=84, log=lambda *_: None)
     assert sorted(p.name for p in (raw / "arxiv").iterdir()) == ["2026-11-10.jsonl.gz"]
+
+
+@pytest.mark.parametrize("empty_days, broken_day, failed", [
+    (84, None, 1),  # arXiv responde bien pero sin nada: sin contarlo, la página se congela en silencio
+    (3, None, 0),   # los últimos días todavía sin publicar son normales
+    (0, 2, 1),      # un día con error se cuenta y no frena al resto
+])
+def test_extract_reports_failures_and_stale_data(tmp_path, monkeypatch, empty_days, broken_day, failed):
+    today = date(2026, 11, 20)
+
+    def fake_fetch(day):
+        age = (today - day).days
+        if age == broken_day:
+            raise RuntimeError("sin respuesta")
+        return [] if age <= empty_days else [{"id": str(day)}]
+
+    monkeypatch.setattr(arxiv, "fetch_day", fake_fetch)
+    assert arxiv.extract(tmp_path, today, log=lambda *_: None) == failed

@@ -75,7 +75,7 @@ const TOPICS_EN = {
   audio: ["Speech and audio", "Recognizing and generating speech and sound."],
 };
 const CHECKS_EN = {
-  complete_paper: "Every paper has a title, a summary and a date",
+  complete_paper: "Every paper has a title and a date",
   has_papers: "There are at least 8 full weeks of papers (a half-filled page is never published)",
   hf_unique_rank: "No two models share the same place on the Hugging Face list",
   known_topic: "Every topic given to a paper exists, and so does the paper",
