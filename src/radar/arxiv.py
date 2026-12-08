@@ -53,15 +53,16 @@ def fetch_day(day: date, get: Callable[[str], bytes] = http_get, pause: float = 
     cats = " OR ".join(f"cat:{c}" for c in CATEGORIES)
     query = f"({cats}) AND submittedDate:[{d}0000 TO {d}2359]"
     papers: dict[str, dict] = {}
-    start, total = 0, 1
-    while start < total:
+    start = total = 0
+    while start == 0 or start < total:
         url = API + "?" + urllib.parse.urlencode({
             "search_query": query, "start": start, "max_results": page,
             "sortBy": "submittedDate", "sortOrder": "ascending",
         })
         # arXiv a veces devuelve una página vacía aunque haya resultados: se reintenta.
         for attempt in range(3):
-            total, rows = parse_feed(get(url))
+            found, rows = parse_feed(get(url))
+            total = max(total, found)  # una página suelta puede informar 0: vale el total más alto
             time.sleep(pause)
             if rows or start >= total:
                 break
@@ -70,6 +71,9 @@ def fetch_day(day: date, get: Callable[[str], bytes] = http_get, pause: float = 
         for p in rows:
             papers[p["id"]] = p
         start += page
+    # una página corta no avisa; el 1 % de margen es por si el total de arXiv no es exacto
+    if len(papers) < 0.99 * total:
+        raise RuntimeError(f"arXiv devolvió {len(papers)} de {total} papers para {day}")
     return list(papers.values())
 
 

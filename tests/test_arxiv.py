@@ -57,6 +57,22 @@ def test_fetch_day_pages_and_retries_empty_page():
     assert "submittedDate" in urls[0] and "start=2" in urls[1]
 
 
+def test_fetch_day_raises_when_a_page_comes_short():
+    responses = [feed(4, ["1"]), feed(4, ["3", "4"])]  # falta el "2": guardado así, no se volvería a pedir
+    with pytest.raises(RuntimeError, match="3 de 4"):
+        arxiv.fetch_day(date(2026, 11, 10), get=lambda url: responses.pop(0), pause=0, page=2)
+
+
+def test_fetch_day_retries_a_later_page_that_reports_no_results():
+    responses = [feed(4, ["1", "2"]), feed(0, []), feed(4, ["3", "4"])]
+    papers = arxiv.fetch_day(date(2026, 11, 10), get=lambda url: responses.pop(0), pause=0, page=2)
+    assert len(papers) == 4
+
+
+def test_fetch_day_accepts_a_day_without_papers():
+    assert arxiv.fetch_day(date(2026, 11, 10), get=lambda url: feed(0, []), pause=0) == []
+
+
 def test_days_to_fetch_fills_gaps_and_refreshes_recent_days():
     today = date(2026, 11, 20)
     existing = {date(2026, 11, d) for d in range(10, 20)}  # 10 al 19 ya bajados

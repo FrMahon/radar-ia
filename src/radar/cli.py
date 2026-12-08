@@ -15,7 +15,8 @@ from radar.warehouse import connect, load, run_checks, transform
 
 def cmd_extract(data: Path, window: int) -> int:
     today = datetime.now(timezone.utc).date()
-    return arxiv.extract(data / "raw", today, window=window) + hf.extract(data / "raw", today)
+    # primero la foto de Hugging Face: no se puede volver a bajar y arXiv puede tardar horas
+    return hf.extract(data / "raw", today) + arxiv.extract(data / "raw", today, window=window)
 
 
 def cmd_build(data: Path, site_data: Path) -> int:
@@ -54,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{failed} extracciones fallaron; se reintentan en la próxima corrida.", file=sys.stderr)
     if args.command in ("build", "run"):
         return cmd_build(args.data, args.site_data)
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

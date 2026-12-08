@@ -26,14 +26,19 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - run: pytest -q
+      - run: node --check site/app.js  # un error de sintaxis dejaría la página en blanco
 
   pipeline:
     needs: test
     runs-on: ubuntu-latest
+    outputs:
+      extract: ${{ steps.extract.outcome }}
     permissions:
       contents: write  # solo este job: guarda en el repo las fotos diarias de Hugging Face
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.ref }}  # la punta de la rama: un "Re-run" tiene que ver la foto ya guardada
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
@@ -50,11 +55,18 @@ jobs:
           key: arxiv-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: arxiv-
 
-      - name: Extraer, cargar, transformar, controlar y exportar
-        run: radar run
+      # Si falla una descarga se publica igual con lo que hay, y la corrida queda en rojo al final.
+      - name: Extraer
+        id: extract
+        run: radar extract
+        continue-on-error: true
+        timeout-minutes: 60  # la primera vez tarda unos 10 minutos
         env:
           # Un push de código solo republica con los datos que ya hay; si no hay caché, descarga.
           RADAR_SKIP_EXTRACT: ${{ github.event_name == 'push' && steps.cache.outputs.cache-matched-key != '' && '1' || '' }}
+
+      - name: Cargar, transformar, controlar y exportar
+        run: radar build
 
       - name: Guardar arXiv
         if: always()
@@ -92,3 +104,9 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
+
+      - name: Avisar si falló una descarga
+        if: needs.pipeline.outputs.extract == 'failure'
+        run: |
+          echo "::error::La página se publicó, pero falló una descarga: ver el paso Extraer."
+          exit 1
