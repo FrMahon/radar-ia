@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools==84.2.1"]  # exacta: se instala en el job que puede escribir en el repo
 build-backend = "setuptools.build_meta"
 
 [project]
