@@ -52,8 +52,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: data/raw/arxiv
-          key: arxiv-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: arxiv-
+          key: arxiv-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: arxiv-v2-
 
       # Si falla una descarga se publica igual con lo que hay, y la corrida queda en rojo al final.
       - name: Extraer
@@ -73,7 +73,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: data/raw/arxiv
-          key: arxiv-${{ github.run_id }}-${{ github.run_attempt }}
+          key: arxiv-v2-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Las fotos de Hugging Face no se pueden recuperar después: se versionan en el repo.
       # Este commit además mantiene vivo el cron (GitHub lo pausa tras 60 días sin actividad).
