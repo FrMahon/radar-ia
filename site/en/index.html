@@ -39,7 +39,7 @@
       <p class="masthead"><span><img src="favicon.svg" alt="" width="24" height="24"><strong>Radar de IA</strong>, a project by <a href="https://fmahon.com/en">Fran Mahon</a></span> <span class="actions"><button type="button" class="link" id="theme"></button> <a href="./" hreflang="es" lang="es">Español</a></span></p>
       <div class="intro">
         <h1 id="headline">What is AI research about?</h1>
-        <p class="dek" id="dek">Every day, Radar de IA reads the new papers on arXiv, where researchers around the world publish, and groups them by topic based on their titles. Pick a topic to see how it changed and what came out this week.</p>
+        <p class="dek" id="dek">New AI research, grouped by topic. Pick one.</p>
       </div>
       <figure class="radar">
         <div id="radar"></div>
@@ -69,11 +69,11 @@
     </section>
 
     <section class="models" aria-labelledby="models-title">
-      <h2 id="models-title">Today's most popular AI models</h2>
+      <h2 id="models-title">Popular models today</h2>
       <p class="lead" id="models-lead"></p>
       <figure class="chart tasks">
         <div id="tasks-chart"></div>
-        <figcaption>What the 100 models are for. Click a bar to see only those.</figcaption>
+        <figcaption>Click a bar to filter.</figcaption>
       </figure>
       <label class="select">Used for
         <select id="task"><option value="">All</option></select>
@@ -94,7 +94,7 @@
           <h3 id="quiz-title">A quick game</h3>
           <p class="lead" id="quiz-question"></p>
           <div class="chips" id="quiz-options" role="group" aria-labelledby="quiz-question"></div>
-          <button type="button" class="link" id="quiz-skip">No idea, show me the answer</button>
+          <button type="button" class="link" id="quiz-skip">Show answer</button>
           <p class="verdict" id="quiz-verdict" aria-live="polite"></p>
           <figure class="chart" id="quiz-result" hidden>
             <div id="growth-chart"></div>
@@ -104,7 +104,7 @@
 
         <section class="words" aria-labelledby="words-title">
           <h3 id="words-title">Search a word</h3>
-          <p class="lead">Type a word and see how many paper titles use it, week by week. To compare, separate up to three with commas.</p>
+          <p class="lead">Up to three words, separated by commas.</p>
           <div class="filters">
             <input type="search" id="words-input" placeholder="for example: agent, llm" aria-label="Words to search" autocomplete="off">
           </div>
@@ -119,18 +119,18 @@
 
     <section class="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
-      <p class="lead">Behind this page is a program that runs by itself every day: it collects the data, puts it in order, checks it and publishes this page.</p>
+      <p class="lead">It updates itself every day.</p>
       <ol class="flow" id="flow"></ol>
       <details>
         <summary>What was checked in the last update</summary>
-        <p class="lead">If any check fails, the page isn't updated: the last version with correct data stays up.</p>
+        <p class="lead">If a check fails, the previous version stays up.</p>
         <ul class="checks" id="checks"></ul>
       </details>
     </section>
 
     <footer>
       <p id="updated"></p>
-      <p>Sources: <a href="https://arxiv.org">arXiv</a> (cs.AI, cs.CL, cs.LG and cs.CV) and the public <a href="https://huggingface.co/models?sort=trending">Hugging Face</a> API. Code on <a href="https://github.com/FrMahon/radar-ia">GitHub</a>. Made by <a href="https://fmahon.com/en">Fran Mahon</a>.</p>
+      <p>Sources: <a href="https://arxiv.org">arXiv</a> and <a href="https://huggingface.co/models?sort=trending">Hugging Face</a>. Code on <a href="https://github.com/FrMahon/radar-ia">GitHub</a>. Made by <a href="https://fmahon.com/en">Fran Mahon</a>.</p>
     </footer>
   </main>
 

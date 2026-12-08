@@ -37,7 +37,7 @@
       <p class="masthead"><span><img src="favicon.svg" alt="" width="24" height="24"><strong>Radar de IA</strong>, un proyecto de <a href="https://fmahon.com">Fran Mahon</a></span> <span class="actions"><button type="button" class="link" id="theme"></button> <a href="en/" hreflang="en" lang="en">English</a></span></p>
       <div class="intro">
         <h1 id="headline">¿De qué se habla en la investigación en IA?</h1>
-        <p class="dek" id="dek">Todos los días, Radar de IA lee los estudios nuevos de arXiv, donde publican investigadores de todo el mundo, y los agrupa por tema según el título. Elegí un tema para ver cómo cambió y qué se publicó esta semana.</p>
+        <p class="dek" id="dek">Los estudios nuevos sobre IA, agrupados por tema. Elegí uno.</p>
       </div>
       <figure class="radar">
         <div id="radar"></div>
@@ -56,7 +56,7 @@
     </section>
 
     <section class="papers" aria-labelledby="papers-title">
-      <h2 id="papers-title">Los estudios de esta semana</h2>
+      <h2 id="papers-title">Estudios de la semana</h2>
       <p class="lead" id="papers-lead"></p>
       <div class="filters">
         <input type="search" id="search" placeholder="Buscar en los títulos" aria-label="Buscar en los títulos">
@@ -67,11 +67,11 @@
     </section>
 
     <section class="models" aria-labelledby="models-title">
-      <h2 id="models-title">Los modelos de IA más populares de hoy</h2>
+      <h2 id="models-title">Modelos populares hoy</h2>
       <p class="lead" id="models-lead"></p>
       <figure class="chart tasks">
         <div id="tasks-chart"></div>
-        <figcaption>Para qué sirven los 100 modelos. Tocá una barra para ver solo esos.</figcaption>
+        <figcaption>Tocá una barra para filtrar.</figcaption>
       </figure>
       <label class="select">Para qué sirve
         <select id="task"><option value="">Todas</option></select>
@@ -92,7 +92,7 @@
           <h3 id="quiz-title">Un juego rápido</h3>
           <p class="lead" id="quiz-question"></p>
           <div class="chips" id="quiz-options" role="group" aria-labelledby="quiz-question"></div>
-          <button type="button" class="link" id="quiz-skip">No sé, mostrame la respuesta</button>
+          <button type="button" class="link" id="quiz-skip">Ver respuesta</button>
           <p class="verdict" id="quiz-verdict" aria-live="polite"></p>
           <figure class="chart" id="quiz-result" hidden>
             <div id="growth-chart"></div>
@@ -102,7 +102,7 @@
 
         <section class="words" aria-labelledby="words-title">
           <h3 id="words-title">Buscá una palabra</h3>
-          <p class="lead">Escribí una palabra en inglés y mirá en cuántos títulos aparece, semana a semana. Para comparar, separá hasta tres con comas.</p>
+          <p class="lead">Hasta tres palabras en inglés, separadas por comas.</p>
           <div class="filters">
             <input type="search" id="words-input" placeholder="por ejemplo: agent, llm" aria-label="Palabras para buscar" autocomplete="off">
           </div>
@@ -117,18 +117,18 @@
 
     <section class="how" aria-labelledby="how-title">
       <h2 id="how-title">Cómo está hecho</h2>
-      <p class="lead">Detrás de la página hay un programa que corre solo todos los días: junta los datos, los ordena, los revisa y publica esta página.</p>
+      <p class="lead">Se actualiza sola, todos los días.</p>
       <ol class="flow" id="flow"></ol>
       <details>
         <summary>Lo que se revisó en la última actualización</summary>
-        <p class="lead">Si algún control falla, la página no se actualiza: queda la última versión con datos correctos.</p>
+        <p class="lead">Si un control falla, queda la versión anterior.</p>
         <ul class="checks" id="checks"></ul>
       </details>
     </section>
 
     <footer>
       <p id="updated"></p>
-      <p>Fuentes: <a href="https://arxiv.org">arXiv</a> (cs.AI, cs.CL, cs.LG y cs.CV) y la API pública de <a href="https://huggingface.co/models?sort=trending">Hugging Face</a>. Código en <a href="https://github.com/FrMahon/radar-ia">GitHub</a>. Hecho por <a href="https://fmahon.com">Fran Mahon</a>.</p>
+      <p>Fuentes: <a href="https://arxiv.org">arXiv</a> y <a href="https://huggingface.co/models?sort=trending">Hugging Face</a>. Código en <a href="https://github.com/FrMahon/radar-ia">GitHub</a>. Hecho por <a href="https://fmahon.com">Fran Mahon</a>.</p>
     </footer>
   </main>
 

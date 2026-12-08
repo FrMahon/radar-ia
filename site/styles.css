@@ -60,6 +60,8 @@ h1 {
   font-size: clamp(32px, 4.6vw, 46px);
   line-height: 1.1;
   letter-spacing: -0.01em;
+  min-height: 3lh;  /* el titular cambia al llegar los datos y las fuentes: sin esto la página salta */
+  align-content: end;
   text-wrap: balance;
 }
 
@@ -101,6 +103,10 @@ summary { margin-top: 20px; padding: 4px 0; font-size: 15px; font-weight: 700; c
 .topic-list button:hover { color: var(--ink); background: var(--hover); }
 .topic-list button[aria-checked="true"] { color: var(--ink); border-left-color: var(--accent); background: var(--surface); }
 .topic-list .name { font-weight: 500; }
+.topic-list .share { white-space: nowrap; }
+/* Barra: cuánto pesa cada tema comparado con el más frecuente. */
+.topic-list .meter { grid-column: 1 / -1; height: 3px; width: calc(var(--share) * 100%); border-radius: 2px; background: var(--line); }
+.topic-list [aria-checked="true"] .meter { background: var(--accent); }
 
 .chart { margin: 0; min-width: 0; }
 .chart svg { display: block; overflow: visible; --plot-background: var(--surface); }  /* el globo de Plot es blanco por defecto */
@@ -267,6 +273,7 @@ footer p { margin: 4px 0; }
 .radar .ring, .radar .spokes { fill: none; stroke: var(--rule); stroke-width: 0.5; }
 .radar .ring:last-of-type { stroke: var(--line); }
 .radar .beam { fill: var(--accent); fill-opacity: 0.09; stroke: var(--accent); stroke-width: 0.7; }
+.radar .ping { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; pointer-events: none; }
 .radar .sector { cursor: pointer; }
 .radar .sector .area { fill: transparent; }
 .radar .blips { fill: none; stroke: var(--blip); stroke-width: 1.7; stroke-linecap: round; }
@@ -309,8 +316,71 @@ footer p { margin: 4px 0; }
   .radar .beam { transition: transform 500ms cubic-bezier(0.3, 0.6, 0.2, 1); }
   .radar .swept .beam { animation: sweep 1.4s linear; }
   .radar .swept .blips { animation: appear 250ms both; animation-delay: calc(var(--i) * 140ms); }
+
+  .draw { stroke-dasharray: 1; animation: draw 900ms ease-out both; }
+  .topic-list .meter { transform-origin: left; animation: grow 700ms ease-out both; }
+  .topic-list [aria-checked="true"] .name::before { animation: pop 350ms ease-out; }
+  .verdict { animation: rise 350ms ease-out; }
+  :is(.chip, .more, #theme):active { scale: 0.96; }
+
+  /* Al bajar: las secciones suben y las barras crecen. Sin animation-timeline (Firefox) corre una vez al cargar. */
+  main > section:not(.topics) { animation: rise 500ms ease-out both; animation-timeline: view(); animation-range: entry 0px entry 160px; }
+  [data-mark="bar"] rect { transform-box: fill-box; transform-origin: left; animation: grow 700ms ease-out both; animation-timeline: --bars; animation-range: entry; }
+  :is(#tasks-chart, #growth-chart) { view-timeline-name: --bars; }
+  [data-mark="bar"] rect[fill="var(--down)"] { transform-origin: right; }
 }
 
 @keyframes shimmer { to { background-position: -200% 0; } }
 @keyframes sweep { from { rotate: -360deg; } }
 @keyframes appear { from { opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes grow { from { scale: 0 1; } }
+@keyframes pop { 50% { scale: 1.35; } }
+@keyframes rise { from { opacity: 0; translate: 0 16px; } }
+
+/* --- Íconos: máscaras SVG, toman el color del texto y los lectores de pantalla no los leen --- */
+
+:where(.masthead a[lang], #theme, h2, h3, .more, .topic-list .name, .flow .step)::before {
+  content: "";
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.5em;
+  vertical-align: -0.2em;
+  background: currentColor;
+  mask: var(--icon, url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/></svg>')) center / contain no-repeat;
+}
+h2::before { width: 0.8em; height: 0.8em; margin-right: 0.35em; vertical-align: -0.05em; background: var(--ink-2); }
+h3::before { background: var(--ink-2); }
+.topic-list .name { padding-left: 1.6em; text-indent: -1.6em; }  /* el nombre largo no vuelve debajo del ícono */
+.topic-list button[aria-checked="true"] .name::before { background: var(--accent); }
+@media (forced-colors: active) { :where(.masthead a[lang], #theme, h2, h3, .more, .topic-list .name, .flow .step)::before { background: CanvasText; } }
+/* En los buscadores va como fondo: un gris que se ve en claro y en oscuro. */
+input[type="search"] { padding-left: 34px; background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="rgb(127,135,154)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>'); background-repeat: no-repeat; background-position: 10px center; background-size: 16px; }
+
+.masthead a[lang] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>'); }
+#theme[data-icon="sun"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>'); }
+#theme[data-icon="moon"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>'); }
+#papers-title { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/></svg>'); }
+#models-title { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>'); }
+#play-title { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>'); }
+#how-title { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6a3 3 0 0 1 3 3v6"/></svg>'); }
+#quiz-title { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h0"/></svg>'); }
+#words-title { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>'); }
+.more { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'); }
+.topic-list [data-topic="agentes"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l6 17 2.5-6.500 6.500-2.5z"/></svg>'); }
+.topic-list [data-topic="razonamiento"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg>'); }
+.topic-list [data-topic="rag"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h4M4 16h4M18 17l3 3"/><circle cx="15" cy="14" r="4"/></svg>'); }
+.topic-list [data-topic="seguridad"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/></svg>'); }
+.topic-list [data-topic="multimodal"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="12" height="12" rx="2"/><circle cx="15" cy="15" r="6"/></svg>'); }
+.topic-list [data-topic="eficiencia"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>'); }
+.topic-list [data-topic="difusion"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3" d="M12 12h0M9 9h0M15 9h0M15 15h0M9 15h0M12 3h0M21 12h0M12 21h0M3 12h0M5 5h0M19 5h0M19 19h0M5 19h0"/></svg>'); }
+.topic-list [data-topic="robotica"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 13h0M15 13h0M9 17h6"/></svg>'); }
+.topic-list [data-topic="evaluacion"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19a9 9 0 1 1 14 0M12 14l4-5"/></svg>'); }
+.topic-list [data-topic="audio"] { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4M8 6v12M12 3v18M16 8v8M20 10v4"/></svg>'); }
+.flow li:nth-child(1) { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>'); }
+.flow li:nth-child(2) { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/></svg>'); }
+.flow li:nth-child(3) { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v7l-4-2v-5z"/></svg>'); }
+.flow li:nth-child(4) { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h8l10 10-8 8L3 11zM8 8h0"/></svg>'); }
+.flow li:nth-child(5) { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>'); }
+.flow li:nth-child(6) { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>'); }
