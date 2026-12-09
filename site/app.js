@@ -65,8 +65,9 @@ const TASKS_EN = {
 const TOPICS_EN = {
   agentes: ["Agents", "Systems that plan and use tools on their own."],
   razonamiento: ["Reasoning", "Models that solve problems step by step."],
-  rag: ["Search and RAG", "Answers grounded in documents retrieved on the fly."],
+  rag: ["Search and RAG", "Finding the right information and grounding answers in it."],
   seguridad: ["Safety and alignment", "Making models do what is intended without causing harm."],
+  vision: ["Image, video and 3D", "Understanding and generating images, video and 3D scenes."],
   multimodal: ["Multimodal", "Models that combine text with images, video or audio."],
   eficiencia: ["Efficiency", "Smaller, faster or cheaper models to run."],
   difusion: ["Diffusion", "Generating images, video and more with diffusion models."],

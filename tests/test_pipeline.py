@@ -1,6 +1,7 @@
 """Pipeline de punta a punta sobre datos sintéticos: crudo → SQLite → marts → controles → JSON."""
 import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -135,20 +136,46 @@ def test_build_blocks_publication_with_less_than_8_full_weeks(tmp_path):
     assert cmd_build(tmp_path, tmp_path / "site") == 1
 
 
-@pytest.mark.parametrize("title, tagged", [
-    ("Robust Safety Alignment for Reasoning Models", True),
-    ("Rethinking LLM Alignment", True),
-    ("Exposing Alignment-Faking Models", True),
-    ("Emergent Misalignment after Fine-Tuning", True),
-    ("Cross-Modal Feature Alignment for Satellite Images", False),
-    ("Thai Alignment of Parallel Corpora", False),
+@pytest.mark.parametrize("topic, title, tagged", [
+    ("seguridad", "Robust Safety Alignment for Reasoning Models", True),
+    ("seguridad", "Rethinking LLM Alignment", True),
+    ("seguridad", "Exposing Alignment-Faking Models", True),
+    ("seguridad", "Emergent Misalignment after Fine-Tuning", True),
+    ("seguridad", "Cross-Modal Feature Alignment for Satellite Images", False),
+    ("seguridad", "Thai Alignment of Parallel Corpora", False),
+    ("seguridad", "Shortcut Sensitivity in Agent-Safety Evaluations", True),
+    ("seguridad", "Towards Safer Computer-Use Agents", True),
+    ("seguridad", "Bypassing Multi-Scanner AI Guardrails", True),
+    ("seguridad", "Backdooring Sparse Autoencoders", True),
+    ("seguridad", "Deception by Omission in Language Models", True),
+    ("seguridad", "Online Learning for Safety-Critical Control Systems", False),
+    ("rag", "Fine-Grained Image Retrieval", True),
+    ("rag", "Language-Aware Grasp Re-Ranking", True),
+    ("rag", "GraphRAG for Knowledge Graph Question Answering", True),
+    ("rag", "Citation Credit in Agentic Search", True),
+    ("rag", "Neural Architecture Search for Tiny Devices", False),
+    ("rag", "Drag-Based Editing of Photos", False),
+    ("vision", "Fine-Grained Image Editing", True),
+    ("vision", "Long Videos without Memory", True),
+    ("vision", "3D Gaussian Splatting for Driving Scenes", True),
+    ("vision", "Open-Vocabulary Semantic Segmentation", True),
+    ("vision", "Imagination in Language Agents", False),
 ])
-def test_safety_topic_ignores_other_kinds_of_alignment(tmp_path, title, tagged):
+def test_topic_rules(tmp_path, topic, title, tagged):
     write_jsonl_gz(tmp_path / "arxiv" / f"{MONDAY}.jsonl.gz", [paper("1", MONDAY, title)])
     con = connect(tmp_path / "w.db")
     load(con, tmp_path)
     transform(con)
-    assert bool(con.execute("SELECT 1 FROM fct_paper_topics WHERE topic_id = 'seguridad'").fetchone()) == tagged
+    assert bool(con.execute("SELECT 1 FROM fct_paper_topics WHERE topic_id = ?", (topic,)).fetchone()) == tagged
+
+
+def test_every_topic_has_english_text_and_icon(con):
+    site = Path(__file__).resolve().parents[1] / "site"
+    app = (site / "app.js").read_text(encoding="utf-8")
+    css = (site / "styles.css").read_text(encoding="utf-8")
+    for (topic,) in con.execute("SELECT topic_id FROM dim_topics"):
+        assert f"\n  {topic}: [" in app, topic
+        assert f'[data-topic="{topic}"]' in css, topic
 
 
 def test_build_publishes_clean_data_despite_warnings(raw, tmp_path):
