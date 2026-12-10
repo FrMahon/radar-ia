@@ -4,7 +4,7 @@
 const ACCENT = "var(--accent)";
 const GREY = "var(--line)";
 const BAR = "var(--bar)";
-const WORD_COLORS = [ACCENT, "var(--word-2)", "var(--word-3)"];
+const WORD_COLORS = ["var(--ink)", "var(--word-2)", "var(--word-3)"];  // sin rojo: el rojo es el tema elegido
 const UP = "var(--word-2)", DOWN = "var(--down)";  // sube azul, baja naranja
 const STYLE = { fontFamily: "inherit", fontSize: "13px", color: "var(--ink-2)" };
 const PAGE = 15;  // cuántos suma cada "Ver más"
@@ -606,15 +606,10 @@ function renderTasks() {
     marks: [
       Plot.barX(data, { x: "n", y: "name", fill: (d) => (d.task === state.task ? ACCENT : BAR), insetTop: 4, insetBottom: 4 }),
       Plot.text(data, { x: "n", y: "name", text: (d) => String(d.n), textAnchor: "start", dx: 6, fill: "var(--ink)" }),
-      Plot.tip(data, Plot.pointerY({
-        x: "n", y: "name",
-        title: (d) => tr(`${d.name}: ${d.n} modelos\n${d.task === state.task ? "Tocá para ver todos" : "Tocá para ver solo estos"}`,
-                         `${d.name}: ${d.n} models\n${d.task === state.task ? "Click to see all" : "Click to see only these"}`),
-      })),
     ],
   });
+  // Solo resume: filtra la lista "Para qué sirve", que tiene todas las tareas y se usa con teclado.
   describe(plot, tr("Cuántos de los 100 modelos sirven para cada tarea.", "How many of the 100 models are for each task."));
-  plot.addEventListener("click", () => { if (plot.value) setTask(plot.value.task === state.task ? "" : plot.value.task); });
   box.replaceChildren(plot);
 }
 

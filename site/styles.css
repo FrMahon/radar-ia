@@ -183,6 +183,8 @@ summary { margin-top: 20px; padding: 4px 0; font-size: 15px; font-weight: 700; c
 }
 
 .topic-list { display: grid; }
+/* La lista es más alta que el gráfico: sin esto, al elegir un tema de abajo el gráfico queda fuera de la pantalla. */
+.topics-grid .chart { position: sticky; top: 16px; }
 
 .topic-list button {
   display: grid;
@@ -312,7 +314,7 @@ footer p { margin: 4px 0; }
   section { margin-top: 64px; }
   h2 { font-size: 28px; }
   .topics-grid { grid-template-columns: 1fr; gap: 20px; }
-  .topics-grid .chart { order: -1; }
+  .topics-grid .chart { order: -1; position: static; }
   .topic-list { grid-template-columns: 1fr 1fr; }
   .flow li { grid-template-columns: 1fr; gap: 2px; }
   .move-col, td.move { display: none; }
@@ -359,7 +361,7 @@ footer p { margin: 4px 0; }
 
 .tasks { margin-top: 24px; max-width: 640px; }
 .words .chart { margin-top: 20px; }
-:is(#chart, #growth-chart, #tasks-chart) svg { cursor: pointer; }
+:is(#chart, #growth-chart) svg { cursor: pointer; }
 
 /* --- Banda para jugar con los datos --- */
 
