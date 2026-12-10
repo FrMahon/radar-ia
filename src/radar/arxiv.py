@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from radar.raw import get as http_get
-from radar.raw import write_jsonl_gz
+from radar.raw import read_lines, write_jsonl_gz
 
 API = "https://export.arxiv.org/api/query"
 CATEGORIES = ("cs.AI", "cs.CL", "cs.LG", "cs.CV")
@@ -100,9 +100,13 @@ def extract(raw_dir: Path, today: date, window: int = 84, refresh: int = 7, log=
             failed += 1
             log(f"arxiv {day}: falló ({err})")
             continue
-        if papers:  # un día vacío no se guarda: así se vuelve a pedir en la próxima corrida
-            write_jsonl_gz(out / f"{day}.jsonl.gz", papers)
-        log(f"arxiv {day}: {len(papers)} papers")
+        path = out / f"{day}.jsonl.gz"
+        # arXiv a veces informa un total más bajo: una respuesta más chica no pisa lo que ya estaba.
+        # Un día vacío tampoco se guarda: así se vuelve a pedir en la próxima corrida.
+        kept = sum(1 for _ in read_lines(path)) if path.exists() else 0
+        if papers and len(papers) >= kept:
+            write_jsonl_gz(path, papers)
+        log(f"arxiv {day}: {len(papers)} papers" + (f", se conservan los {kept} guardados" if len(papers) < kept else ""))
     # arXiv puede responder bien y sin nada: sin esto la corrida queda en verde y los datos no avanzan
     if not any((today - date.fromisoformat(p.name[:10])).days <= 5 for p in out.glob("*.jsonl.gz")):
         failed += 1

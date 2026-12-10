@@ -38,11 +38,16 @@ def test_hf_snapshot_is_saved_only_when_it_has_models(tmp_path, monkeypatch, bod
 def test_extract_takes_the_hf_snapshot_first_and_reports_failures(tmp_path, monkeypatch):
     # la foto no se puede volver a bajar: no espera a la descarga larga de arXiv
     calls = []
-    monkeypatch.delenv("RADAR_SKIP_EXTRACT", raising=False)
+    monkeypatch.delenv("RADAR_SKIP_ARXIV", raising=False)
     monkeypatch.setattr(hf, "extract", lambda *a, **k: calls.append("hf") or 0)
     monkeypatch.setattr(arxiv, "extract", lambda *a, **k: calls.append("arxiv") or 2)
     assert cli.main(["extract", "--data", str(tmp_path)]) == 1  # sin error, nadie se entera de la falla
     assert calls == ["hf", "arxiv"]
+    # un push no vuelve a bajar arXiv, pero la foto del día se saca igual
+    calls.clear()
+    monkeypatch.setenv("RADAR_SKIP_ARXIV", "1")
+    assert cli.main(["extract", "--data", str(tmp_path)]) == 0
+    assert calls == ["hf"]
 
 
 def test_hf_snapshot_drops_repeated_models():

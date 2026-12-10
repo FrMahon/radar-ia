@@ -62,8 +62,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 60  # la primera vez tarda unos 10 minutos
         env:
-          # Un push de código solo republica con los datos que ya hay; si no hay caché, descarga.
-          RADAR_SKIP_EXTRACT: ${{ github.event_name == 'push' && steps.cache.outputs.cache-matched-key != '' && '1' || '' }}
+          # Un push de código no vuelve a bajar arXiv si hay caché; la foto de Hugging Face se saca igual.
+          RADAR_SKIP_ARXIV: ${{ github.event_name == 'push' && steps.cache.outputs.cache-matched-key != '' && '1' || '' }}
 
       - name: Cargar, transformar, controlar y exportar
         run: radar build

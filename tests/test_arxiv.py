@@ -91,6 +91,18 @@ def test_extract_prunes_only_days_outside_the_window(tmp_path, monkeypatch):
     assert sorted(p.name for p in (raw / "arxiv").iterdir()) == ["2026-11-10.jsonl.gz"]
 
 
+@pytest.mark.parametrize("fetched, saved", [(1, 2), (3, 3)])
+def test_extract_does_not_overwrite_a_day_with_fewer_papers(tmp_path, monkeypatch, fetched, saved):
+    # arXiv a veces informa un total más bajo: una respuesta incompleta no pisa un día bueno
+    from radar.raw import read_lines, write_jsonl_gz
+    today = date(2026, 11, 20)
+    path = tmp_path / "arxiv" / "2026-11-19.jsonl.gz"
+    write_jsonl_gz(path, [{"id": "a"}, {"id": "b"}])
+    monkeypatch.setattr(arxiv, "fetch_day", lambda day: [{"id": str(i)} for i in range(fetched)])
+    arxiv.extract(tmp_path, today, window=1, log=lambda *_: None)
+    assert len(list(read_lines(path))) == saved
+
+
 @pytest.mark.parametrize("empty_days, broken_day, failed", [
     (84, None, 1),  # arXiv responde bien pero sin nada: sin contarlo, la página se congela en silencio
     (3, None, 0),   # los últimos días todavía sin publicar son normales
