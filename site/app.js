@@ -1,4 +1,4 @@
-// Radar de IA: lee los JSON que exporta el pipeline y arma la página (index.html en español, en/index.html en inglés).
+// Radar de IA: lee los JSON que exporta el pipeline y arma la página (index.html en inglés, es/index.html en español).
 // Los colores viven en styles.css (claro y oscuro): así los gráficos cambian de modo sin redibujarse.
 // Validados con el script de dataviz (contraste y daltonismo) en los dos modos.
 const ACCENT = "var(--accent)";

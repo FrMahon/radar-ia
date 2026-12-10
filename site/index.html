@@ -1,39 +1,39 @@
 <!doctype html>
-<html lang="es-AR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Radar de IA: ¿de qué se habla en la investigación en IA?</title>
-  <meta name="description" content="Qué se investiga en inteligencia artificial: estudios de arXiv por tema, semana a semana, y los modelos más populares en Hugging Face. Actualizado todos los días.">
+  <title>Radar de IA: what is AI research about?</title>
+  <meta name="description" content="What AI research is about: arXiv papers by topic, week by week, and the most popular models on Hugging Face. Updated every day.">
   <link rel="canonical" href="https://frmahon.github.io/radar-ia/">
-  <meta property="og:title" content="Radar de IA: ¿de qué se habla en la investigación en IA?">
+  <meta property="og:title" content="Radar de IA: what is AI research about?">
   <meta property="og:site_name" content="Radar de IA">
-  <meta property="og:locale" content="es_AR">
-  <meta property="og:locale:alternate" content="en_US">
-  <meta property="og:description" content="Qué temas investiga la inteligencia artificial, semana a semana, y los modelos de IA más populares de hoy. Se actualiza solo todos los días.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="es_AR">
+  <meta property="og:description" content="Which topics AI research is about, week by week, and today's most popular AI models. Updates itself every day.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://frmahon.github.io/radar-ia/">
   <meta property="og:image" content="https://frmahon.github.io/radar-ia/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Radar de IA: qué temas investiga la inteligencia artificial, semana a semana.">
+  <meta property="og:image:alt" content="Radar de IA: which topics AI research is about, week by week.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="alternate" hreflang="es" href="https://frmahon.github.io/radar-ia/">
-  <link rel="alternate" hreflang="en" href="https://frmahon.github.io/radar-ia/en/">
+  <link rel="alternate" hreflang="en" href="https://frmahon.github.io/radar-ia/">
+  <link rel="alternate" hreflang="es" href="https://frmahon.github.io/radar-ia/es/">
   <link rel="alternate" hreflang="x-default" href="https://frmahon.github.io/radar-ia/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <script>try { if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme; } catch {}</script>
   <link rel="stylesheet" href="styles.css">
   <link rel="preload" href="data/radar.json" as="fetch" crossorigin>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Radar de IA", "description": "Cuántos estudios de inteligencia artificial publicados en arXiv (cs.AI, cs.CL, cs.LG y cs.CV) tratan cada tema, semana a semana, y los 100 modelos más populares de Hugging Face. Se actualiza solo todos los días.", "url": "https://frmahon.github.io/radar-ia/", "inLanguage": "es", "keywords": ["inteligencia artificial", "investigación", "arXiv", "Hugging Face", "tendencias"], "isAccessibleForFree": true, "creator": {"@type": "Person", "name": "Fran Mahon", "url": "https://fmahon.com"}, "isBasedOn": ["https://arxiv.org", "https://huggingface.co/models"], "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/radar.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/papers.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/words.json"}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Radar de IA: what is AI research about?", "description": "How many artificial intelligence papers posted on arXiv (cs.AI, cs.CL, cs.LG and cs.CV) are about each topic, week by week, and the 100 most popular models on Hugging Face. Updates itself every day.", "url": "https://frmahon.github.io/radar-ia/", "inLanguage": "en", "keywords": ["artificial intelligence", "AI research", "arXiv", "Hugging Face", "trends"], "isAccessibleForFree": true, "creator": {"@type": "Person", "name": "Fran Mahon", "url": "https://fmahon.com"}, "isBasedOn": ["https://arxiv.org", "https://huggingface.co/models"], "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/radar.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/papers.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://frmahon.github.io/radar-ia/data/words.json"}]}</script>
 </head>
 <body class="loading">
   <main>
     <header class="opening">
-      <p class="masthead"><span><img src="favicon.svg" alt="" width="24" height="24"><strong>Radar de IA</strong>, un proyecto de <a href="https://fmahon.com">Fran Mahon</a></span> <span class="actions"><button type="button" class="link" id="theme"></button> <a href="en/" hreflang="en" lang="en">English</a></span></p>
+      <p class="masthead"><span><img src="favicon.svg" alt="" width="24" height="24"><strong>Radar de IA</strong>, a project by <a href="https://fmahon.com/en">Fran Mahon</a></span> <span class="actions"><button type="button" class="link" id="theme"></button> <a href="es/" hreflang="es" lang="es">Español</a></span></p>
       <div class="intro">
-        <h1 id="headline">¿De qué se habla en la investigación en IA?</h1>
-        <p class="dek" id="dek">Los estudios nuevos sobre IA, agrupados por tema. Elegí uno.</p>
+        <h1 id="headline">What is AI research about?</h1>
+        <p class="dek" id="dek">New AI research, grouped by topic. Pick one.</p>
       </div>
       <figure class="radar">
         <div id="radar"></div>
@@ -43,7 +43,7 @@
 
     <section class="topics" aria-labelledby="headline">
       <div class="topics-grid" id="topics">
-        <div class="topic-list" id="topic-list" role="radiogroup" aria-label="Tema"></div>
+        <div class="topic-list" id="topic-list" role="radiogroup" aria-label="Topic"></div>
         <figure class="chart">
           <div id="chart"></div>
           <figcaption id="topic-note" aria-live="polite"></figcaption>
@@ -52,42 +52,42 @@
     </section>
 
     <section class="papers" aria-labelledby="papers-title">
-      <h2 id="papers-title">Estudios de la semana</h2>
+      <h2 id="papers-title">This week's papers</h2>
       <p class="lead" id="papers-lead"></p>
       <div class="filters">
-        <input type="search" id="search" placeholder="Buscar en los títulos" aria-label="Buscar en los títulos">
-        <label class="check"><input type="checkbox" id="all-topics"> Todos los temas</label>
+        <input type="search" id="search" placeholder="Search titles" aria-label="Search titles">
+        <label class="check"><input type="checkbox" id="all-topics"> All topics</label>
       </div>
       <ol class="paper-list" id="paper-list"></ol>
-      <button type="button" class="more" id="more" hidden>Ver más estudios</button>
+      <button type="button" class="more" id="more" hidden>Show more papers</button>
     </section>
 
     <section class="models" aria-labelledby="models-title">
-      <h2 id="models-title">Modelos populares hoy</h2>
+      <h2 id="models-title">Popular models today</h2>
       <p class="lead" id="models-lead"></p>
       <figure class="chart tasks">
         <div id="tasks-chart"></div>
       </figure>
-      <label class="select">Para qué sirve
-        <select id="task"><option value="">Todas</option></select>
+      <label class="select">Used for
+        <select id="task"><option value="">All</option></select>
       </label>
       <div class="table-wrap" id="models-wrap">
         <table id="models-table">
-          <thead><tr><th scope="col">Puesto</th><th scope="col" class="move-col">Desde ayer</th><th scope="col">Modelo</th><th scope="col">Para qué sirve</th><th scope="col" class="num">Likes</th><th scope="col" class="num">Días en la lista</th></tr></thead>
+          <thead><tr><th scope="col">Rank</th><th scope="col" class="move-col">Since yesterday</th><th scope="col">Model</th><th scope="col">Used for</th><th scope="col" class="num">Likes</th><th scope="col" class="num">Days on the list</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
-      <button type="button" class="more" id="more-models" hidden>Ver más modelos</button>
+      <button type="button" class="more" id="more-models" hidden>Show more models</button>
     </section>
 
     <section class="play" aria-labelledby="play-title">
-      <h2 id="play-title">Probá con los datos</h2>
+      <h2 id="play-title">Play with the data</h2>
       <div class="play-grid">
         <section class="quiz" aria-labelledby="quiz-title">
-          <h3 id="quiz-title">Un juego rápido</h3>
+          <h3 id="quiz-title">A quick game</h3>
           <p class="lead" id="quiz-question"></p>
           <div class="chips" id="quiz-options" role="group" aria-labelledby="quiz-question"></div>
-          <button type="button" class="link" id="quiz-skip">Ver respuesta</button>
+          <button type="button" class="link" id="quiz-skip">Show answer</button>
           <p class="verdict" id="quiz-verdict" aria-live="polite"></p>
           <figure class="chart" id="quiz-result" hidden>
             <div id="growth-chart"></div>
@@ -96,10 +96,10 @@
         </section>
 
         <section class="words" aria-labelledby="words-title">
-          <h3 id="words-title">Buscá una palabra</h3>
-          <p class="lead">Hasta tres palabras en inglés, separadas por comas.</p>
+          <h3 id="words-title">Search a word</h3>
+          <p class="lead">Up to three words, separated by commas.</p>
           <div class="filters">
-            <input type="search" id="words-input" placeholder="por ejemplo: agent, llm" aria-label="Palabras para buscar" autocomplete="off">
+            <input type="search" id="words-input" placeholder="for example: agent, llm" aria-label="Words to search" autocomplete="off">
           </div>
           <div class="chips suggest" id="words-suggest"></div>
           <figure class="chart">
@@ -111,19 +111,18 @@
     </section>
 
     <section class="how" aria-labelledby="how-title">
-      <h2 id="how-title">Cómo está hecho</h2>
-      <p class="lead">Se actualiza sola, todos los días.</p>
+      <h2 id="how-title">How it works</h2>
       <ol class="flow" id="flow"></ol>
       <details>
-        <summary>Lo que se revisó en la última actualización</summary>
-        <p class="lead">Si un control falla, queda la versión anterior.</p>
+        <summary>What was checked in the last update</summary>
+        <p class="lead">If a check fails, the previous version stays up.</p>
         <ul class="checks" id="checks"></ul>
       </details>
     </section>
 
     <footer>
       <p id="updated"></p>
-      <p>Fuentes: <a href="https://arxiv.org">arXiv</a> y <a href="https://huggingface.co/models?sort=trending">Hugging Face</a>. Código en <a href="https://github.com/FrMahon/radar-ia">GitHub</a>. Hecho por <a href="https://fmahon.com">Fran Mahon</a>.</p>
+      <p>Sources: <a href="https://arxiv.org">arXiv</a> and <a href="https://huggingface.co/models?sort=trending">Hugging Face</a>. Code on <a href="https://github.com/FrMahon/radar-ia">GitHub</a>. Made by <a href="https://fmahon.com/en">Fran Mahon</a>.</p>
     </footer>
   </main>
 

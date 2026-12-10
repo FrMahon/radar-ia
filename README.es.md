@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-**[Ver el tablero](https://frmahon.github.io/radar-ia/)**
+**[Ver el tablero](https://frmahon.github.io/radar-ia/es/)**
 
 Qué se investiga en inteligencia artificial, actualizado todos los días: los papers de IA que se publican en arXiv, agrupados por tema y semana, y los modelos que más crecen en Hugging Face.
 
