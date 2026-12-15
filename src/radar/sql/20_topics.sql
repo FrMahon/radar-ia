@@ -27,7 +27,7 @@ INSERT INTO dim_topics VALUES
                     'IA para diagnosticar, tratar y cuidar la salud.'),
     ('grafos',      'Grafos',                 '\bgraphs?\b|\bGNNs?\b',
                     'Modelos que aprenden de redes de conexiones: moléculas, personas, conocimiento.'),
-    ('multimodal',  'Multimodal',             'multi-?modal|vision[- ]language|\bVLMs?\b',
+    ('multimodal',  'Multimodal',             'multi-?modal|vision[- ]language|\b(VLM|LVLM|MLLM|VLA)s?\b',
                     'Modelos que combinan texto con imágenes, video o audio.'),
     ('eficiencia',  'Eficiencia',             'quantiz|pruning|distillation|\bLoRA\b|speculative decoding|\bKV[- ]cache',
                     'Modelos más chicos, rápidos o baratos de correr.'),
@@ -37,7 +37,7 @@ INSERT INTO dim_topics VALUES
                     'IA que actúa en el mundo físico.'),
     ('evaluacion',  'Evaluación',             '\bbenchmark|\bevaluat|leaderboard',
                     'Cómo se mide lo que un modelo sabe hacer.'),
-    ('audio',       'Voz y audio',            '\bspeech\b|\baudio\b|\bASR\b|text-to-speech',
+    ('audio',       'Voz y audio',            '\bspeech\b|\baudio\b|\bASR\b|\bTTS\b|\bvoices?\b|\bspeaker (recognition|verification|diarization)',
                     'Reconocimiento y síntesis de voz y sonido.');
 
 DROP TABLE IF EXISTS fct_paper_topics;

@@ -172,6 +172,14 @@ def test_build_blocks_publication_with_less_than_8_full_weeks(tmp_path):
     ("medicina", "Healthy Skepticism in Language Models", False),
     ("grafos", "Graph Neural Networks for Molecules", True),
     ("grafos", "Paragraph Segmentation in Legal Text", False),
+    ("multimodal", "Adapting Open-Weight MLLMs to Microscopy", True),
+    ("multimodal", "Aligning Token Pruning with Stage-wise Roles in LVLMs", True),
+    ("multimodal", "What Makes an Efficient VLA?", True),
+    ("multimodal", "Pruning LLMs without Retraining", False),
+    ("audio", "Low-Latency Voice Assistants", True),
+    ("audio", "Deterministic Prompting for Low-Resource Greek TTS", True),
+    ("audio", "Second-Order Pattern Recognition in Speaker Recognition", True),
+    ("audio", "Dialects of Native Speakers in Text Corpora", False),
 ])
 def test_topic_rules(tmp_path, topic, title, tagged):
     write_jsonl_gz(tmp_path / "arxiv" / f"{MONDAY}.jsonl.gz", [paper("1", MONDAY, title)])
